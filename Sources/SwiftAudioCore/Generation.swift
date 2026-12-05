@@ -49,7 +49,7 @@ typealias Settings = [String: Any]
 typealias Plugins = [(String, Settings)]
 typealias Matrix = [[Double]]
 typealias Rendered = (name: String, data: Data)
-typealias DSP = BlendDSP
+typealias DSP = SwiftAudioDSP
 
 let applePath = "HpCFs/FIRs_Stereo/Apple/HpCF_Apple_AirPods_Max__Average.wav"
 func flat(_ v: Double = 0) -> [Double] { [Double](repeating: v, count: DSP.frequencies.count) }
@@ -118,7 +118,7 @@ func fileURL(_ path: String) -> URL {
   URL(fileURLWithPath: (path as NSString).expandingTildeInPath)
 }
 
-public enum BlendGenerator {
+public enum SwiftAudioGenerator {
   public static func generate(_ options: GenerationOptions, resources: URL) throws -> [(
     name: String, data: Data
   )] {

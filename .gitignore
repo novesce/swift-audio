@@ -2,6 +2,6 @@
 /.swiftpm/
 /packaging/arch/src/
 /packaging/arch/pkg/
-/packaging/arch/blend/
+/packaging/arch/swift-audio/
 /packaging/arch/*.pkg.tar.*
 __pycache__/

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 
-public enum BlendArguments {
+public enum SwiftAudioArguments {
   static let flags: Set<String> = [
     "universal", "iem", "over-ear", "laptop-sharp", "no-room", "binaural", "binaural-bass",
     "tight-kick",
@@ -24,14 +24,14 @@ public enum BlendArguments {
       let token = tokens[index]
       index += 1
       guard token.hasPrefix("--") else {
-        throw BlendError("Unexpected argument '\(token)'. Use --help for options.")
+        throw SwiftAudioError("Unexpected argument '\(token)'. Use --help for options.")
       }
       let fields = token.dropFirst(2).split(
         separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
       let key = fields.first.map(String.init) ?? ""
       let inline = fields.count > 1 ? String(fields[1]) : nil
       if flags.contains(key) {
-        guard inline == nil else { throw BlendError("--\(key) does not take a value.") }
+        guard inline == nil else { throw SwiftAudioError("--\(key) does not take a value.") }
         switches.insert(key)
       } else if parameters.contains(key) || ["atmos", "surround"].contains(key) {
         if let inline {
@@ -42,25 +42,25 @@ public enum BlendArguments {
         } else if key == "atmos" || key == "surround" {
           values[key] = key == "atmos" ? "0.75" : "0.65"
         } else {
-          throw BlendError("--\(key) needs a value.")
+          throw SwiftAudioError("--\(key) needs a value.")
         }
       } else {
-        throw BlendError("Unknown option --\(key). Use --help for available options.")
+        throw SwiftAudioError("Unknown option --\(key). Use --help for available options.")
       }
     }
     if values["hp"] != nil && switches.contains("universal") {
-      throw BlendError("Choose one of --hp and --universal.")
+      throw SwiftAudioError("Choose one of --hp and --universal.")
     }
     if switches.contains("limiter") && switches.contains("no-limiter") {
-      throw BlendError("Choose one limiter setting.")
+      throw SwiftAudioError("Choose one limiter setting.")
     }
     if let angle = values["angle"], Int(angle) == nil {
-      throw BlendError("--angle needs an integer.")
+      throw SwiftAudioError("--angle needs an integer.")
     }
-    if let name = values["name"] { try BlendLibrary.checkedName(name) }
+    if let name = values["name"] { try SwiftAudioLibrary.checkedName(name) }
     for option in ["hp", "name", "eq", "ee-dir", "out"]
     where values[option]?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true {
-      throw BlendError("--\(option) needs a nonempty value.")
+      throw SwiftAudioError("--\(option) needs a nonempty value.")
     }
     return GenerationOptions(values: values, flags: switches)
   }
@@ -71,14 +71,14 @@ public enum BlendArguments {
   }
 
   public static let help = """
-    Blend · EasyEffects preset designer
+    Swift Audio · EasyEffects preset designer
 
-    blend-gui                              Open the Adwaita desktop app
-    blend-audio [options]                  Build and install output presets
-    blend-audio list                       List the bundled profiles by name
-    blend-audio install NAME [--out DIR]   Install a bundled preset, or a JSON file
-    blend-audio apply NAME                 Install it and load it in EasyEffects
-    blend-audio spectrogram [--help]       Show the live output spectrum
+    swift-audio-gui                        Open the Adwaita desktop app
+    swift-audio [options]                  Build and install output presets
+    swift-audio list                       List the bundled profiles by name
+    swift-audio install NAME [--out DIR]   Install a bundled preset, or a JSON file
+    swift-audio apply NAME                 Install it and load it in EasyEffects
+    swift-audio spectrogram [--help]       Show the live output spectrum
 
     Tight Kick
       --tight-kick                         Design a Tight Kick preset
@@ -113,9 +113,9 @@ public enum BlendArguments {
       --out DIR | --ee-dir DIR             Write under DIR/output (Flatpak/native auto-detected)
 
     Examples
-      blend-audio apply "AirPods Max 2 · Tactile"
-      blend-audio --tight-kick --hp "AirPods Max 2" --bass-profile tactile
-      blend-audio --tight-kick --universal --bass-profile combined
-      blend-audio --speakers laptop --laptop-sharp
+      swift-audio apply "AirPods Max 2 · Tactile"
+      swift-audio --tight-kick --hp "AirPods Max 2" --bass-profile tactile
+      swift-audio --tight-kick --universal --bass-profile combined
+      swift-audio --speakers laptop --laptop-sharp
     """
 }

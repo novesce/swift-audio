@@ -1,6 +1,6 @@
 # Swift Audio
 
-Blend is a Swift audio preset designer for Linux. Its Adwaita desktop app and command-line tool share one generator for self-contained EasyEffects output presets. Each JSON file contains its EQ, stereo, and dynamics settings. Import a preset directly into EasyEffects, or build one for your headphones or room. [Quick start](#quick-start-on-arch-linux-or-cachyos) · [Preset commands](#choosing-a-preset)
+Swift Audio is a Swift audio preset designer for Linux. Its Adwaita desktop app and command-line tool share one generator for self-contained EasyEffects output presets. Each JSON file contains its EQ, stereo, and dynamics settings. Import a preset directly into EasyEffects, or build one for your headphones or room. [Quick start](#quick-start-on-arch-linux-or-cachyos) · [Preset commands](#choosing-a-preset)
 
 Try **Combined Bass** for the finished AirPods Max 2 tuning. It brings together the firmer kick, deep thump, heavier punch and fuller bass body developed in the listening profiles, with the Galaxy S26+ vocals. [Download Combined Bass](<presets/AirPods Max 2 · Combined Bass.json>) · [What is combined](#combined-bass-for-airpods-max-2)
 
@@ -16,42 +16,42 @@ Listen to a kick over a sustained synth bass. Ideally you can feel the weight of
 
 ### Galaxy S26+ Vocals
 
-On a track with a centered lead vocal and wide guitars, listen for how easily you can follow the words when the guitars come in. Inspired by the Galaxy S26+ speaker response, Blend gives the center a gentle lift around 1.25 and 2.3 kHz and eases back around 4.2 kHz. The adjustment follows whatever the left and right channels have in common, so a centered snare gets some of that shaping too. [S26+ speaker measurements](https://www.notebookcheck.net/Will-the-Exynos-2600-save-the-unwanted-flagship-Samsung-Galaxy-S26-review.1272005.0.html#c15994743)
+On a track with a centered lead vocal and wide guitars, listen for how easily you can follow the words when the guitars come in. Inspired by the Galaxy S26+ speaker response, Swift Audio gives the center a gentle lift around 1.25 and 2.3 kHz and eases back around 4.2 kHz. The adjustment follows whatever the left and right channels have in common, so a centered snare gets some of that shaping too. [S26+ speaker measurements](https://www.notebookcheck.net/Will-the-Exynos-2600-save-the-unwanted-flagship-Samsung-Galaxy-S26-review.1272005.0.html#c15994743)
 
 For the vocals on their own, import **Universal · Galaxy Vocals** into the EasyEffects **Output** presets. It uses three Mid-Side Equalizer bands and an 8.2 dB input trim. The full Universal Tight Kick preset includes the blended Atmos, Apple, Sonic, KEF, GSX, and DTS tonal curves. [Vocal-only EQ preset](<presets/Universal · Galaxy Vocals.json>) · [Voicing measurements](THIRD_PARTY.md#voicing-curves)
 
 ### Spatial audio on headphones
 
-**Fidelity Surround** and **Atmos** use the selected room and headphone measurements during generation. Blend fits native EQ to the center and side response and uses crossfeed where the measurement shows sound arriving at the opposite ear. For room-enabled presets, fixed reflections approximate the early ambience. The original ear-specific impulse timing, diffuse decay, and individual overhead source positions cannot be reproduced exactly by these controls. [ASH Listening Set](https://github.com/ShanonPearce/ASH-Listening-Set)
+**Fidelity Surround** and **Atmos** use the selected room and headphone measurements during generation. Swift Audio fits native EQ to the center and side response and uses crossfeed where the measurement shows sound arriving at the opposite ear. For room-enabled presets, fixed reflections approximate the early ambience. The original ear-specific impulse timing, diffuse decay, and individual overhead source positions cannot be reproduced exactly by these controls. [ASH Listening Set](https://github.com/ShanonPearce/ASH-Listening-Set)
 
 **Tight Kick** keeps the room ambience in the recording. **Atmos** defaults to dry playback. For a game or player that already renders binaural audio, `--binaural` preserves the two ear channels. Match listening levels when comparing presets.
 
 ## Quick start on Arch Linux or CachyOS
 
-Install the Swift toolchain from the AUR with yay, then check the compiler version. Blend requires Swift 6.3 or newer. [swift-bin on the AUR](https://aur.archlinux.org/packages/swift-bin)
+Install the Swift toolchain from the AUR with yay, then check the compiler version. Swift Audio requires Swift 6.3 or newer. [swift-bin on the AUR](https://aur.archlinux.org/packages/swift-bin)
 
 ```bash
 yay -S swift-bin
 swift --version
 ```
 
-Install the development libraries and audio plugins, then build Blend. The first build downloads the pinned Swift Adwaita binding. On an existing PipeWire desktop, keep using your current PipeWire packages.
+Install the development libraries and audio plugins, then build Swift Audio. The first build downloads the pinned Swift Adwaita binding. On an existing PipeWire desktop, keep using your current PipeWire packages.
 
 ```bash
 sudo pacman -S --needed base-devel git curl pkgconf libadwaita gtksourceview5 easyeffects lsp-plugins-lv2 calf
 git clone https://github.com/novesce/swift-audio.git
 cd swift-audio
 make build
-.build/release/blend-gui
+.build/release/swift-audio-gui
 ```
 
-In **Blend**, select a preset in the library. **Install** adds it to EasyEffects. **Apply** also loads it for listening. Use **Designer** to generate a headphone or speaker preset. For a command-line build of Universal Tight Kick, run:
+In **Swift Audio**, select a preset in the library. **Install** adds it to EasyEffects. **Apply** also loads it for listening. Use **Designer** to generate a headphone or speaker preset. For a command-line build of Universal Tight Kick, run:
 
 ```bash
-.build/release/blend-audio --tight-kick --universal
+.build/release/swift-audio --tight-kick --universal
 ```
 
-To add Blend to your application menu and install both commands for your account:
+To add Swift Audio to your application menu and install both commands for your account:
 
 ```bash
 make install PREFIX="$HOME/.local"
@@ -80,48 +80,48 @@ sudo systemctl enable --now bluetooth.service
 
 ### Optional Arch package
 
-To install the `blend-audio` command with pacman, build the included VCS package as your normal user. From the root of the clone:
+To install the `swift-audio` command with pacman, build the included VCS package as your normal user. From the root of the clone:
 
 ```bash
 sudo pacman -S --needed base-devel
 (cd packaging/arch && makepkg -si)
-blend-audio --tight-kick --universal
+swift-audio --tight-kick --universal
 ```
 
 The package builds from the GitHub repository. It includes the reference filters, both Arctis Nova Pro Wireless correction files, data credits, and license texts. The bundled presets appear under **Output → Community Presets** in EasyEffects 8.2.9 or newer.
 
 ## Choosing a preset
 
-Bundled presets use a device and a tuning name, such as **AirPods Max 2 · Tactile**. Run `blend-audio list` to see the available names. In the terminal you can also type a plain hyphen, as in `blend-audio apply "AirPods Max 2 - Tactile"`. These commands install a preset and load it for listening:
+Bundled presets use a device and a tuning name, such as **AirPods Max 2 · Tactile**. Run `swift-audio list` to see the available names. In the terminal you can also type a plain hyphen, as in `swift-audio apply "AirPods Max 2 - Tactile"`. These commands install a preset and load it for listening:
 
 ```bash
-blend-audio install "AirPods Max 2 · Tactile"
-blend-audio apply "AirPods Max 2 · Tactile"
+swift-audio install "AirPods Max 2 · Tactile"
+swift-audio apply "AirPods Max 2 · Tactile"
 ```
 
 `install` and `apply` also accept the previous full names for bundled presets. Existing EasyEffects presets and device autoload rules can keep using their original names. To move a device to a short name, install that preset and select it in EasyEffects’ autoload settings.
 
-The commands below generate presets. From a source checkout, use `.build/release/blend-audio` after running `make build`.
+The commands below generate presets. From a source checkout, use `.build/release/swift-audio` after running `make build`.
 
 | Output or mix | Command |
 | --- | --- |
-| AirPods Max 2 · Tight Kick | `blend-audio --tight-kick --hp "AirPods Max 2"` |
-| Universal · Combined Bass | `blend-audio --tight-kick --universal --bass-profile combined` |
-| Universal · Tactile | `blend-audio --tight-kick --universal --bass-profile tactile` |
-| Original AirPods Max with Tight Kick and Galaxy S26+ Vocals | `blend-audio --tight-kick --galaxy-s26-plus` |
-| Universal · Binaural Kick | `blend-audio --tight-kick --universal --binaural` |
-| Atmos Binaural Tight Kick tuned for a measured headphone | `blend-audio --tight-kick --binaural --hp "Sennheiser HD 600"` |
-| Uncalibrated stereo headphones, IEMs, or unfamiliar output | `blend-audio --tight-kick --universal` |
-| Universal Tight Kick with a final limiter | `blend-audio --tight-kick --universal --limiter` |
-| Laptop speakers | `blend-audio --tight-kick --speakers laptop` |
-| Full-range desktop speakers | `blend-audio --tight-kick --speakers desktop` |
-| A measured headphone, such as Sennheiser HD600 | `blend-audio --tight-kick --hp hd600` |
-| SteelSeries Arctis Nova Pro Wireless | `blend-audio --tight-kick --hp "Arctis Nova Pro Wireless"` |
-| Arctis Nova Pro Wireless with the bundled Bass voicing | `blend-audio --tight-kick --hp "Arctis Nova Pro Wireless" --eq "Arctis Nova Pro Wireless Bass.txt"` |
-| A local AutoEQ, Equalizer APO, or REW correction | `blend-audio --tight-kick --eq my-headphones.txt` |
-| Stereo music with virtual room and surround cues | `blend-audio --surround` |
-| Stereo Atmos-style tuning based on R32 measurements | `blend-audio --atmos` |
-| An existing binaural mix with independent ear channels | `blend-audio --binaural` |
+| AirPods Max 2 · Tight Kick | `swift-audio --tight-kick --hp "AirPods Max 2"` |
+| Universal · Combined Bass | `swift-audio --tight-kick --universal --bass-profile combined` |
+| Universal · Tactile | `swift-audio --tight-kick --universal --bass-profile tactile` |
+| Original AirPods Max with Tight Kick and Galaxy S26+ Vocals | `swift-audio --tight-kick --galaxy-s26-plus` |
+| Universal · Binaural Kick | `swift-audio --tight-kick --universal --binaural` |
+| Atmos Binaural Tight Kick tuned for a measured headphone | `swift-audio --tight-kick --binaural --hp "Sennheiser HD 600"` |
+| Uncalibrated stereo headphones, IEMs, or unfamiliar output | `swift-audio --tight-kick --universal` |
+| Universal Tight Kick with a final limiter | `swift-audio --tight-kick --universal --limiter` |
+| Laptop speakers | `swift-audio --tight-kick --speakers laptop` |
+| Full-range desktop speakers | `swift-audio --tight-kick --speakers desktop` |
+| A measured headphone, such as Sennheiser HD600 | `swift-audio --tight-kick --hp hd600` |
+| SteelSeries Arctis Nova Pro Wireless | `swift-audio --tight-kick --hp "Arctis Nova Pro Wireless"` |
+| Arctis Nova Pro Wireless with the bundled Bass voicing | `swift-audio --tight-kick --hp "Arctis Nova Pro Wireless" --eq "Arctis Nova Pro Wireless Bass.txt"` |
+| A local AutoEQ, Equalizer APO, or REW correction | `swift-audio --tight-kick --eq my-headphones.txt` |
+| Stereo music with virtual room and surround cues | `swift-audio --surround` |
+| Stereo Atmos-style tuning based on R32 measurements | `swift-audio --atmos` |
+| An existing binaural mix with independent ear channels | `swift-audio --binaural` |
 
 The AirPods Max 2 preset uses the project's saved AirPods Max calibration and S26+ vocal EQ. Add `--limiter` to the Max 2 command to generate a separate peak-limited preset. [Import the AirPods Max 2 preset](<presets/AirPods Max 2 · Tight Kick.json>)
 
@@ -144,10 +144,10 @@ The EQ uses the shared AirPods Max calibration. The gain was adjusted against un
 To load the saved AirPods Max 2 settings from the CLI:
 
 ```bash
-blend-audio apply "AirPods Max 2 · Combined Bass"
+swift-audio apply "AirPods Max 2 · Combined Bass"
 ```
 
-For Flatpak, import the JSON in the app or copy it into `~/.var/app/com.github.wwmm.easyeffects/data/easyeffects/output/`. Select a device association in EasyEffects to load it when the headphones reconnect. The `blend-audio --tight-kick --hp "AirPods Max 2"` command generates the base preset. Add `--bass-profile combined` or `--bass-profile tactile` to export the corresponding saved listening profile.
+For Flatpak, import the JSON in the app or copy it into `~/.var/app/com.github.wwmm.easyeffects/data/easyeffects/output/`. Select a device association in EasyEffects to load it when the headphones reconnect. The `swift-audio --tight-kick --hp "AirPods Max 2"` command generates the base preset. Add `--bass-profile combined` or `--bass-profile tactile` to export the corresponding saved listening profile.
 
 ### Tactile
 
@@ -156,16 +156,16 @@ This variation builds on Combined Bass with three broad EQ adjustments applied e
 It uses Combined Bass's playback gain and stereo-linked peak limiter. Import the [Tactile JSON](<presets/AirPods Max 2 · Tactile.json>) in EasyEffects, or load it from the CLI:
 
 ```bash
-blend-audio apply "AirPods Max 2 · Tactile"
+swift-audio apply "AirPods Max 2 · Tactile"
 ```
 
-**Universal · Binaural Kick** carries the Atmos Binaural tuning over to other stereo headphones and IEMs. During generation, Blend removes the measured AirPods correction from the saved reference, then applies Tight Kick alignment and the S26+ vocal EQ. The standalone preset uses EQ and a level meter. [Import the Universal Atmos Binaural preset](<presets/Universal · Binaural Kick.json>)
+**Universal · Binaural Kick** carries the Atmos Binaural tuning over to other stereo headphones and IEMs. During generation, Swift Audio removes the measured AirPods correction from the saved reference, then applies Tight Kick alignment and the S26+ vocal EQ. The standalone preset uses EQ and a level meter. [Import the Universal Atmos Binaural preset](<presets/Universal · Binaural Kick.json>)
 
 For first-generation AirPods Max, `--tight-kick --galaxy-s26-plus` applies the Galaxy S26+ vocal tuning. Running `--tight-kick` alone selects the earlier Galaxy midrange tuning. All spatial modes take stereo PCM input. Any Dolby Atmos object decoding or head tracking happens upstream.
 
 Universal Tight Kick uses only EQ and a level meter by default. Use `--limiter` to generate a separate preset with a final limiter, or `--no-limiter` to label a separate limiter-free variant.
 
-Run `blend-audio --help` for the full CLI. The Universal, AirPods and speaker Tight Kick presets work offline with the bundled data. Measured headphone and room modes fetch the ASH file index and relevant filters on first use, then cache them under `$XDG_CACHE_HOME/ashbuild` or `~/.cache/ashbuild`.
+Run `swift-audio --help` for the full CLI. The Universal, AirPods and speaker Tight Kick presets work offline with the bundled data. Measured headphone and room modes fetch the ASH file index and relevant filters on first use, then cache them under `$XDG_CACHE_HOME/ashbuild` or `~/.cache/ashbuild`.
 
 ### Universal Combined Bass and Tactile
 
@@ -174,8 +174,8 @@ These versions carry the Combined Bass and Tactile controls to uncalibrated ster
 Generate either profile offline with the CLI:
 
 ```bash
-blend-audio --tight-kick --universal --bass-profile combined
-blend-audio --tight-kick --universal --bass-profile tactile
+swift-audio --tight-kick --universal --bass-profile combined
+swift-audio --tight-kick --universal --bass-profile tactile
 ```
 
 Select **Universal · Tactile** in EasyEffects, or load it from a terminal:
@@ -188,15 +188,15 @@ Both profiles include the peak limiter and are available as standalone JSON impo
 
 ### How headphone tuning works
 
-Use `--hp` with a model name to apply a stored headphone measurement. For an unlisted model, `blend-audio --tight-kick --hp "My Headphones" --eq my-headphones.txt` uses your local correction. Omit `--eq` to generate an uncalibrated preset labeled with that model. Use `blend-audio --find-hp "Arctis"` to see available ASH matches. The Arctis Nova Pro Wireless profile combines the wired Nova Pro measurement with the bundled wireless correction. To select the Bass voicing from outside the clone after installing the Arch package, pass `--eq "/usr/share/blend-audio/Arctis Nova Pro Wireless Bass.txt"`.
+Use `--hp` with a model name to apply a stored headphone measurement. For an unlisted model, `swift-audio --tight-kick --hp "My Headphones" --eq my-headphones.txt` uses your local correction. Omit `--eq` to generate an uncalibrated preset labeled with that model. Use `swift-audio --find-hp "Arctis"` to see available ASH matches. The Arctis Nova Pro Wireless profile combines the wired Nova Pro measurement with the bundled wireless correction. To select the Bass voicing from outside the clone after installing the Arch package, pass `--eq "/usr/share/swift-audio/Arctis Nova Pro Wireless Bass.txt"`.
 
-Blend measures the generated EQ’s strongest bass peak from 20–140 Hz against its median level from 400–1500 Hz. At the design rate, it adds a 125 Hz shelving cut to both channels only when the bass exceeds the target. At default settings, the target is 5 dB above the mids for ordinary headphone playback and 3 dB for Voice. The bundled Arctis Bass voicing adds 2 dB to that allowance, giving its Tight Kick preset a 7 dB target. Headphone fit, ear-pad seal and the driver's bass extension still determine how much bass reaches your ears.
+Swift Audio measures the generated EQ’s strongest bass peak from 20–140 Hz against its median level from 400–1500 Hz. At the design rate, it adds a 125 Hz shelving cut to both channels only when the bass exceeds the target. At default settings, the target is 5 dB above the mids for ordinary headphone playback and 3 dB for Voice. The bundled Arctis Bass voicing adds 2 dB to that allowance, giving its Tight Kick preset a 7 dB target. Headphone fit, ear-pad seal and the driver's bass extension still determine how much bass reaches your ears.
 
-Blend checks EQ headroom at 44.1, 48, 88.2, 96, 176.4 and 192 kHz. Measured SteelSeries Arctis Nova models start at −7 dB input and use extra EQ output attenuation when needed. Other headphone presets choose their input trim from the fitted response. Headphone presets use the calibrated EQ for bass. Game and Voice retain their dedicated dynamics. Presets with a limiter reserve 1 dB at its output for intersample peaks. `--level` adjusts the calibrated level in dB, and positive values use some of the available headroom.
+Swift Audio checks EQ headroom at 44.1, 48, 88.2, 96, 176.4 and 192 kHz. Measured SteelSeries Arctis Nova models start at −7 dB input and use extra EQ output attenuation when needed. Other headphone presets choose their input trim from the fitted response. Headphone presets use the calibrated EQ for bass. Game and Voice retain their dedicated dynamics. Presets with a limiter reserve 1 dB at its output for intersample peaks. `--level` adjusts the calibrated level in dB, and positive values use some of the available headroom.
 
 ## Other Linux distributions and Flatpak
 
-Use a PipeWire session with WirePlumber and EasyEffects 8.2.9 or newer for the Mid-Side Equalizer. For native EasyEffects, install your distribution's LSP LV2 and Calf LV2 packages. Tight Kick uses LSP effects. Some other Blend presets also use Calf. To build from source, install Swift 6.3 or newer, GNU Make, pkg-config and the GTK4, libadwaita 1.5 or newer, and GtkSourceView 5 development packages. On Debian-family systems the corresponding development packages include `libgtk-4-dev`, `libadwaita-1-dev` and `libgtksourceview-5-dev`. Measured designs use Git and curl for first-time downloads. Run `make build` and launch `.build/release/blend-gui` or `.build/release/blend-audio`.
+Use a PipeWire session with WirePlumber and EasyEffects 8.2.9 or newer for the Mid-Side Equalizer. For native EasyEffects, install your distribution's LSP LV2 and Calf LV2 packages. Tight Kick uses LSP effects. Some other Swift Audio presets also use Calf. To build from source, install Swift 6.3 or newer, GNU Make, pkg-config and the GTK4, libadwaita 1.5 or newer, and GtkSourceView 5 development packages. On Debian-family systems the corresponding development packages include `libgtk-4-dev`, `libadwaita-1-dev` and `libgtksourceview-5-dev`. Measured designs use Git and curl for first-time downloads. Run `make build` and launch `.build/release/swift-audio-gui` or `.build/release/swift-audio`.
 
 Alternatively, install EasyEffects from Flathub and launch it once. From the clone, generate the preset into its data directory and select it in the app. [EasyEffects on Flathub](https://flathub.org/apps/com.github.wwmm.easyeffects)
 
@@ -206,28 +206,28 @@ flatpak run com.github.wwmm.easyeffects
 ```
 
 ```bash
-blend-audio --tight-kick --universal \
+swift-audio --tight-kick --universal \
     --ee-dir "$HOME/.var/app/com.github.wwmm.easyeffects/data/easyeffects"
 ```
 
-Blend detects existing Flatpak data first. If you also use native EasyEffects, target it explicitly with `--ee-dir "${XDG_DATA_HOME:-$HOME/.local/share}/easyeffects"`. To generate files without installing them, pass `--out ./presets`. Import the file from `output/` into EasyEffects. You can copy that JSON alone to another machine with the required plugins.
+Swift Audio detects existing Flatpak data first. If you also use native EasyEffects, target it explicitly with `--ee-dir "${XDG_DATA_HOME:-$HOME/.local/share}/easyeffects"`. To generate files without installing them, pass `--out ./presets`. Import the file from `output/` into EasyEffects. You can copy that JSON alone to another machine with the required plugins.
 
 ## CUDA and processing rate
 
 On supported NVIDIA hardware, Swift loads the CUDA runtime and cuFFT for offline filter design. Install a compatible NVIDIA driver and CUDA toolkit to request GPU generation. Playback runs in EasyEffects. The default backend is `auto`; choose `cpu` or `cuda` to request a specific backend.
 
 ```bash
-blend-audio --tight-kick --galaxy-s26-plus --compute cuda
+swift-audio --tight-kick --galaxy-s26-plus --compute cuda
 ```
 
 Tight Kick fits its EQ at 48 kHz by default. Use `--ir-rate 96000` to optimize the native bands for a 96 kHz graph. The preset plays directly at the graph rate without resampling an external impulse.
 
 ## Live spectrogram
 
-Run `blend-audio spectrogram` to view the signal going to the output device. Add `--pre` to inspect the audio entering EasyEffects or `--source NAME.monitor` to select an explicit monitor. The Swift analyzer shows the louder channel in each logarithmic frequency band. The live display uses FFplay and the capture uses `parec` and `pactl`. On Arch, install `ffmpeg` and `libpulse` for this feature.
+Run `swift-audio spectrogram` to view the signal going to the output device. Add `--pre` to inspect the audio entering EasyEffects or `--source NAME.monitor` to select an explicit monitor. The Swift analyzer shows the louder channel in each logarithmic frequency band. The live display uses FFplay and the capture uses `parec` and `pactl`. On Arch, install `ffmpeg` and `libpulse` for this feature.
 
 ## Tests and licenses
 
 Run `make test` from a checkout. The tests check the saved bass settings, calibration and headroom, CPU and optional CUDA filter design, spatial routing, spectrogram analysis and preset installation. Tests write to temporary directories.
 
-Blend's Swift code and tests use **GNU GPL version 3 only**. The bundled acoustic data have separate terms, including CC BY-NC-SA 4.0 for the voicing curves and Tight Kick reference impulse. [GPLv3](LICENSE) · [Audio data licenses and attribution](THIRD_PARTY.md)
+Swift Audio's Swift code and tests use **GNU GPL version 3 only**. The bundled acoustic data have separate terms, including CC BY-NC-SA 4.0 for the voicing curves and Tight Kick reference impulse. [GPLv3](LICENSE) · [Audio data licenses and attribution](THIRD_PARTY.md)

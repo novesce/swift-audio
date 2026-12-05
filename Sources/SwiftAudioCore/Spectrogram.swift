@@ -2,7 +2,7 @@
 import Foundation
 import Glibc
 
-public enum BlendSpectrogram {
+public enum SwiftAudioSpectrogram {
   static let size = 8192, hop = 1024, rate = 48000, rows = 256
   static let window: [Double] = (0..<size).map {
     (1 - cos(2 * .pi * Double($0) / Double(size - 1))) * 2 / Double(size - 1)
@@ -10,8 +10,8 @@ public enum BlendSpectrogram {
   static let edges = (0...rows).map { 20 * pow(1000, Double($0) / Double(rows)) }
 
   static func power(left: [Double], right: [Double]) -> [Double] {
-    let l = BlendDSP.spectrum(zip(left, window).map(*), n: size)
-    let r = BlendDSP.spectrum(zip(right, window).map(*), n: size)
+    let l = SwiftAudioDSP.spectrum(zip(left, window).map(*), n: size)
+    let r = SwiftAudioDSP.spectrum(zip(right, window).map(*), n: size)
     let powers = (0...size / 2).map { max(l[$0].power, r[$0].power) }
     let bins = Double(size) / Double(rate)
     return (0..<rows).map { row in
@@ -62,7 +62,7 @@ public enum BlendSpectrogram {
       return monitor
     }
     if names.count == 1 { return names.values.first! }
-    throw BlendError(
+    throw SwiftAudioError(
       "Select an output with --source NAME. Available monitors: \(names.values.sorted().joined(separator: ", "))."
     )
   }
@@ -70,7 +70,7 @@ public enum BlendSpectrogram {
   private static func defaultMonitor() throws -> String {
     let data = try SystemTool.run("pactl", ["-f", "json", "list", "sinks"])
     guard let sinks = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
-      throw BlendError("pactl returned an invalid sink list.")
+      throw SwiftAudioError("pactl returned an invalid sink list.")
     }
     let name = try String(decoding: SystemTool.run("pactl", ["get-default-sink"]), as: UTF8.self)
       .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -81,7 +81,7 @@ public enum BlendSpectrogram {
   }
 
   public static let help = """
-    blend-audio spectrogram [--pre | --source NAME] [--seconds 12] [--floor -100]
+    swift-audio spectrogram [--pre | --source NAME] [--seconds 12] [--floor -100]
                             [--save PATH.png --frames COUNT]
 
     Displays 20 Hz–20 kHz on a logarithmic scale. Each band shows the louder ear.
@@ -107,7 +107,7 @@ public enum BlendSpectrogram {
       guard ["--source", "--seconds", "--floor", "--frames", "--save"].contains(key),
         index < args.count
       else {
-        throw BlendError("Unknown or incomplete spectrogram option \(key).")
+        throw SwiftAudioError("Unknown or incomplete spectrogram option \(key).")
       }
       options[key] = args[index]
       index += 1
@@ -117,20 +117,20 @@ public enum BlendSpectrogram {
       let floor = Double(options["--floor"] ?? "-100"), floor.isFinite, floor < -20,
       let frames = Int(options["--frames"] ?? "60"), frames > 0
     else {
-      throw BlendError(
+      throw SwiftAudioError(
         "Choose 0.022–120 seconds, a floor below −20 dBFS and a positive frame count.")
     }
-    guard !pre || options["--source"] == nil else { throw BlendError("Choose --pre or --source.") }
+    guard !pre || options["--source"] == nil else { throw SwiftAudioError("Choose --pre or --source.") }
     let source = try options["--source"] ?? (pre ? "easyeffects_sink.monitor" : defaultMonitor())
     do { try SystemTool.run("pactl", ["get-source-mute", source]) } catch {
-      throw BlendError("Cannot access \(source). Check pactl list short sources.")
+      throw SwiftAudioError("Cannot access \(source). Check pactl list short sources.")
     }
     let save = options["--save"].map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
     let cols = max(1, Int(seconds * Double(rate) / Double(hop)))
     guard let recorder = SystemTool.location("parec"),
       let renderer = SystemTool.location(save == nil ? "ffplay" : "ffmpeg")
     else {
-      throw BlendError("The spectrogram needs parec and FFmpeg.")
+      throw SwiftAudioError("The spectrogram needs parec and FFmpeg.")
     }
     signal(SIGPIPE, SIG_IGN)
     let rec = Process()
@@ -159,7 +159,7 @@ public enum BlendSpectrogram {
       "drawtext=text='\(String(format: "%.2g", seconds)) seconds ago':x=65:y=466:fontcolor=white:fontsize=13,drawtext=text='Now':x=992:y=466:fontcolor=white:fontsize=13"
     let filter = ([scale] + labels + [axis]).joined(separator: ",")
     let temp = save?.deletingLastPathComponent().appendingPathComponent(
-      ".blend-\(UUID().uuidString).png")
+      ".swift-audio-\(UUID().uuidString).png")
     defer { if let temp { try? FileManager.default.removeItem(at: temp) } }
     if let temp {
       viewer.arguments =
@@ -167,7 +167,7 @@ public enum BlendSpectrogram {
     } else {
       viewer.arguments =
         video + [
-          "-window_title", "Blend spectrogram · \(source) · \(floor) to −20 dBFS", "-vf", filter,
+          "-window_title", "Swift Audio spectrogram · \(source) · \(floor) to −20 dBFS", "-vf", filter,
           "-i", "pipe:0",
         ]
     }
@@ -199,7 +199,7 @@ public enum BlendSpectrogram {
       {
         block.append(part)
       }
-      guard block.count == hop * 8 else { throw BlendError("Audio capture from \(source) ended.") }
+      guard block.count == hop * 8 else { throw SwiftAudioError("Audio capture from \(source) ended.") }
       left.removeFirst(hop)
       right.removeFirst(hop)
       block.withUnsafeBytes { bytes in
@@ -239,14 +239,14 @@ public enum BlendSpectrogram {
         try pixels.fileHandleForWriting.close()
         viewer.waitUntilExit()
         guard viewer.terminationStatus == 0 else {
-          throw BlendError("FFmpeg could not render the spectrogram.")
+          throw SwiftAudioError("FFmpeg could not render the spectrogram.")
         }
         try Data(contentsOf: temp).write(to: save, options: .atomic)
         return
       }
     }
     guard save == nil && viewer.terminationStatus == 0 else {
-      throw BlendError("Spectrogram renderer exited before receiving audio.")
+      throw SwiftAudioError("Spectrogram renderer exited before receiving audio.")
     }
   }
 }

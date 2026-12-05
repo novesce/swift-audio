@@ -28,7 +28,7 @@ enum ASH {
       "git",
       ["-c", "core.quotePath=false", "-C", temp.path, "ls-tree", "-r", "HEAD", "--name-only"])
     guard let text = String(data: bytes, encoding: .utf8), text.contains("BRIRs/") else {
-      throw BlendError("ASH returned an invalid measurement index.")
+      throw SwiftAudioError("ASH returned an invalid measurement index.")
     }
     try fm.createDirectory(at: cache, withIntermediateDirectories: true)
     try bytes.write(to: saved, options: .atomic)
@@ -40,10 +40,10 @@ enum ASH {
     guard path.hasSuffix(".wav"),
       !components.contains(where: { $0.isEmpty || $0 == "." || $0 == ".." })
     else {
-      throw BlendError("Invalid ASH measurement path.")
+      throw SwiftAudioError("Invalid ASH measurement path.")
     }
     let file = cache.appendingPathComponent("files").appendingPathComponent(path)
-    if fm.fileExists(atPath: file.path), let result = try? BlendDSP.readWAV(file) { return result }
+    if fm.fileExists(atPath: file.path), let result = try? SwiftAudioDSP.readWAV(file) { return result }
     let url = URL(string: "https://raw.githubusercontent.com/ShanonPearce/ASH-Listening-Set/main/")!
       .appendingPathComponent(path)
     let parent = file.deletingLastPathComponent()
@@ -56,7 +56,7 @@ enum ASH {
         "--fail", "--silent", "--show-error", "--location", "--max-time", "60",
         "--output", temp.path, url.absoluteString,
       ])
-    let checked = try BlendDSP.readWAV(temp)
+    let checked = try SwiftAudioDSP.readWAV(temp)
     try Data(contentsOf: temp).write(to: file, options: .atomic)
     return checked
   }
@@ -95,7 +95,7 @@ enum ASH {
     if exact.count == 1 { hits = exact }
     guard let first = hits.first, let samples = models[first] else { return nil }
     guard hits.count == 1 else {
-      throw BlendError(
+      throw SwiftAudioError(
         "Several measurements match \(query). Choose a model from:\n"
           + hits.prefix(40).joined(separator: "\n"))
     }
@@ -108,7 +108,7 @@ enum ASH {
   {
     let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
     if query.isEmpty || query.lowercased() == "none" { return ("Universal", nil, nil) }
-    try BlendLibrary.checkedName(query)
+    try SwiftAudioLibrary.checkedName(query)
     var key = query.lowercased().filter { !$0.isWhitespace && $0 != "_" && $0 != "-" }
     if key.hasPrefix("apple") { key.removeFirst(5) }
     if key == "airpodsmax" || key == "airpodsmax2" {
@@ -118,9 +118,9 @@ enum ASH {
     if let (model, path) = try pick(query, from: available) { return (model, path, nil) }
     if ["steelseriesarctisnovaprowireless", "arctisnovaprowireless"].contains(key) {
       guard let (_, path) = try pick("SteelSeries Arctis Nova Pro", from: available) else {
-        throw BlendError("ASH is missing the wired Arctis Nova Pro reference.")
+        throw SwiftAudioError("ASH is missing the wired Arctis Nova Pro reference.")
       }
-      let base = try resources ?? BlendLibrary.resourceRoot()
+      let base = try resources ?? SwiftAudioLibrary.resourceRoot()
       let factory = base.appendingPathComponent("Arctis Nova Pro Wireless.txt")
       let eqGraphic = try eqURL.flatMap {
         try EQImport.lines($0).first { $0.lowercased().hasPrefix("graphiceq:") }

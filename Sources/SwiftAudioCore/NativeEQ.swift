@@ -51,7 +51,7 @@ struct DSPBiquad {
     return b / a
   }
   func decibels(_ z: FFTValue) -> Double { 20 * log10(max(1e-12, response(z).magnitude)) }
-  func db(at hz: Double, rate: Int) -> Double { decibels(BlendDSP.oscillator(hz, rate)) }
+  func db(at hz: Double, rate: Int) -> Double { decibels(SwiftAudioDSP.oscillator(hz, rate)) }
   var poleRadius: Double {
     let d = a1 * a1 - 4 * a2
     if d < 0 { return sqrt(a2) }
@@ -63,9 +63,9 @@ struct NativeBand: Equatable {
   let kind: String, hz: Double, gain: Double, q: Double
   init(_ kind: String, _ hz: Double, _ gain: Double, _ q: Double) {
     self.kind = kind
-    self.hz = BlendDSP.rounded(hz, 3)
-    self.gain = BlendDSP.rounded(gain, 3)
-    self.q = BlendDSP.rounded(q, 4)
+    self.hz = SwiftAudioDSP.rounded(hz, 3)
+    self.gain = SwiftAudioDSP.rounded(gain, 3)
+    self.q = SwiftAudioDSP.rounded(q, 4)
   }
   var dictionary: [String: Any] {
     ["type": kind, "mode": "APO (DR)", "slope": "x1", "frequency": hz, "gain": gain, "q": q]
@@ -75,7 +75,7 @@ struct NativeBand: Equatable {
   }
 }
 
-extension BlendDSP {
+extension SwiftAudioDSP {
   static func oscillator(_ hz: Double, _ rate: Int) -> FFTValue {
     let w = -2 * Double.pi * hz / Double(rate)
     return FFTValue(cos(w), sin(w))
@@ -200,13 +200,13 @@ private struct NativeFitter {
   init(hz: [Double], rate: Int) {
     self.hz = hz
     self.rate = rate
-    let positions = hz.map { BlendDSP.oscillator($0, rate) }
+    let positions = hz.map { SwiftAudioDSP.oscillator($0, rate) }
     let w = hz.map { $0 < 23 || $0 > 20_000 ? 0.28 : 1.0 }
     z = positions
     weights = w
     let maximum = min(22_000, 0.46 * Double(rate))
     maxFrequency = maximum
-    let centers = BlendDSP.geom(30, maximum, 92)
+    let centers = SwiftAudioDSP.geom(30, maximum, 92)
     var library = [(NativeBand, [Double], Double)]()
     for (kind, qs) in [
       ("Bell", [0.55, 1.1, 2.3, 4.8, 8]), ("Lo-shelf", [0.7071]), ("Hi-shelf", [0.7071]),
@@ -241,15 +241,15 @@ private struct NativeFitter {
     }
     var residual = target
     var bands = [NativeBand]()
-    if BlendDSP.interpolate(hz, target, at: [20])[0] - target[0] > 6 {
+    if SwiftAudioDSP.interpolate(hz, target, at: [20])[0] - target[0] > 6 {
       let bass = hz.indices.filter { (30...1000).contains(hz[$0]) }.map { target[$0] }.sorted()
-      let top = BlendDSP.sample(bass, at: 0.9 * Double(bass.count - 1))
+      let top = SwiftAudioDSP.sample(bass, at: 0.9 * Double(bass.count - 1))
       bands.append(
         NativeBand(
           "Hi-pass", min(1000, max(10, hz[0] * pow(10, (top - target[0]) / 40))), 0, 0.7071))
     }
     if bands.count < limit,
-      BlendDSP.interpolate(hz, target, at: [hz.last! / 1.5])[0] - target.last! > 12
+      SwiftAudioDSP.interpolate(hz, target, at: [hz.last! / 1.5])[0] - target.last! > 12
     {
       bands.append(NativeBand("Lo-pass", hz.last! / 2, 0, 0.7071))
     }

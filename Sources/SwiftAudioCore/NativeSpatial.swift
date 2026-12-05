@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 
-extension BlendDSP {
+extension SwiftAudioDSP {
   static func crossResponse(_ hz: Double, rate: Int, config: [String: Any]) -> (Double, Double) {
     let feed = config["feed"] as? Double ?? 9
     let cutoff = Double(config["fcut"] as? Int ?? 700)

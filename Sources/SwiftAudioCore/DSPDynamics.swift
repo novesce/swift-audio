@@ -95,17 +95,17 @@ enum LevelCalibration {
   }
   static func through(_ k: [[Double]], _ x: Stereo) -> Stereo {
     let length = x[0].count
-    let n = BlendDSP.powerOfTwo(length + k[0].count - 1)
-    let inputs = x.map { BlendDSP.spectrum($0, n: n) }
+    let n = SwiftAudioDSP.powerOfTwo(length + k[0].count - 1)
+    let inputs = x.map { SwiftAudioDSP.spectrum($0, n: n) }
     return (0..<2).map { ear in
       var y = [FFTValue](repeating: FFTValue(), count: n)
       for input in 0..<2 {
         let path = k[2 * input + ear]
         if !path.contains(where: { $0 != 0 }) { continue }
-        let h = BlendDSP.spectrum(path, n: n)
+        let h = SwiftAudioDSP.spectrum(path, n: n)
         for i in y.indices { y[i] = y[i] + inputs[input][i] * h[i] }
       }
-      BlendDSP.fft(&y, inverse: true)
+      SwiftAudioDSP.fft(&y, inverse: true)
       return y.prefix(length).map(\.r)
     }
   }
@@ -114,8 +114,8 @@ enum LevelCalibration {
     let win = (-40...40).map { k -> Double in
       let t = Double(k) / 40
       let w = Double.pi * Double(k) / 4
-      return (k == 0 ? 1 : sin(w) / w) * BlendDSP.besselI0(beta * sqrt(max(0, 1 - t * t)))
-        / BlendDSP.besselI0(beta)
+      return (k == 0 ? 1 : sin(w) / w) * SwiftAudioDSP.besselI0(beta * sqrt(max(0, 1 - t * t)))
+        / SwiftAudioDSP.besselI0(beta)
     }
     let scale = 4 / win.reduce(0, +)
     return (0..<4).map { p in stride(from: p, to: 81, by: 4).map { win[$0] * scale } }
@@ -197,7 +197,7 @@ enum LevelCalibration {
     let offset = Int(look * 48)
     return power.indices.map { k in
       let pos = Double(min(power.count - 1, k + offset) - (step - 1)) / Double(step)
-      return BlendDSP.sample(curve, at: pos)
+      return SwiftAudioDSP.sample(curve, at: pos)
     }
   }
   static func voice(_ input: Stereo, _ config: [String: Any]) -> Stereo {
@@ -255,7 +255,7 @@ enum LevelCalibration {
   }
 }
 
-extension BlendDSP {
+extension SwiftAudioDSP {
   static func matchedGain(
     kernel: [[Double]], reference: [[Double]], dynamics: String, leveler: Bool,
     guarded: Bool, punchy: Bool, laptop: Bool, processors: [String: [String: Any]]

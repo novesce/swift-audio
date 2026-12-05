@@ -2,12 +2,12 @@ import Foundation
 // SPDX-License-Identifier: GPL-3.0-only
 import XCTest
 
-@testable import BlendCore
+@testable import SwiftAudioCore
 
 final class GenerationTests: XCTestCase {
   private func design(_ args: [String]) throws -> (name: String, body: [String: Any]) {
-    let opts = try BlendArguments.parse(args)
-    let rendered = try BlendGenerator.generate(opts, resources: BlendLibrary.resourceRoot())
+    let opts = try SwiftAudioArguments.parse(args)
+    let rendered = try SwiftAudioGenerator.generate(opts, resources: SwiftAudioLibrary.resourceRoot())
     let result = try XCTUnwrap(rendered.first)
     let object = try XCTUnwrap(JSONSerialization.jsonObject(with: result.data) as? [String: Any])
     return (result.name, try XCTUnwrap(object["output"] as? [String: Any]))
@@ -17,7 +17,7 @@ final class GenerationTests: XCTestCase {
     let args = ["--tight-kick", "--compute", "cpu", "--universal"]
     let stock = try design(args)
     XCTAssertEqual(stock.name, "Universal · Tight Kick")
-    let file = try BlendLibrary.resourceRoot().appendingPathComponent("presets/\(stock.name).json")
+    let file = try SwiftAudioLibrary.resourceRoot().appendingPathComponent("presets/\(stock.name).json")
     let saved = try XCTUnwrap(
       JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: NSDictionary])
     XCTAssertEqual(stock.body as NSDictionary, saved["output"])
@@ -56,7 +56,7 @@ final class GenerationTests: XCTestCase {
       custom.body["plugins_order"] as? [String], ["midside_equalizer#0", "level_meter#0"])
     let settings = try XCTUnwrap(custom.body["midside_equalizer#0"] as? [String: Any])
     let gain = try XCTUnwrap(settings["input-gain"] as? Double)
-    let bound = try BlendDSP.headroom(
+    let bound = try SwiftAudioDSP.headroom(
       [("midside_equalizer#0", settings)], rate: 96000, transients: true)
     XCTAssertLessThanOrEqual(20 * log10(bound) + gain, -0.99)
   }

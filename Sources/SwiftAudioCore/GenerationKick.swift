@@ -50,7 +50,7 @@ extension PresetDesign {
     {
       throw DesignError("Limiter switches require AirPods Max 2 or Universal Tight Kick.")
     }
-    let source = "Blend Atmos Binaural Sub Bass (AirPods Max)"
+    let source = "AirPods Max Sub Bass"
     let sourceURL = root.appendingPathComponent("kick-fix/irs/\(source).irs")
     let wav = try DSP.readWAV(sourceURL)
     guard wav.rate == 48000, wav.channels.count == 4,

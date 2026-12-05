@@ -3,14 +3,14 @@ import Adwaita
 import Glibc
 
 @main
-struct BlendApp {
+struct SwiftAudioApp {
     @MainActor
     static func main() {
-        let app = Application(id: "io.github.novesce.Blend")
-        var current: BlendWindow?
+        let app = Application(id: "io.github.novesce.SwiftAudio")
+        var current: SwiftAudioWindow?
         app.onActivate {
             if current == nil {
-                let controller = BlendWindow(app: app)
+                let controller = SwiftAudioWindow(app: app)
                 controller.window.onCloseRequest {
                     current = nil
                     return false

@@ -25,7 +25,7 @@ struct FFTValue: Sendable {
   }
 }
 
-public enum BlendDSP {
+public enum SwiftAudioDSP {
   public static let rate = 48_000
   public static let fftSize = 65_536
   public static let frequencies = (0...fftSize / 2).map {

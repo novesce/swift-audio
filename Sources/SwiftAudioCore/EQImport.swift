@@ -17,7 +17,7 @@ enum EQImport {
     let bytes = try Data(contentsOf: url)
     let utf16 = bytes.starts(with: [0xff, 0xfe]) || bytes.starts(with: [0xfe, 0xff])
     guard var text = String(data: bytes, encoding: utf16 ? .utf16 : .utf8) else {
-      throw BlendError("Cannot decode \(url.lastPathComponent) as UTF-8 or UTF-16.")
+      throw SwiftAudioError("Cannot decode \(url.lastPathComponent) as UTF-8 or UTF-16.")
     }
     if text.first == "\u{feff}" { text.removeFirst() }
     return text.components(separatedBy: "\n").map {
@@ -32,14 +32,14 @@ enum EQImport {
       if fields.isEmpty { continue }
       guard fields.count == 2, let x = Double(fields[0]), let y = Double(fields[1]),
         x.isFinite, x > 0, y.isFinite
-      else { throw BlendError("GraphicEQ needs positive frequencies and finite gains.") }
+      else { throw SwiftAudioError("GraphicEQ needs positive frequencies and finite gains.") }
       points.append((log(x), y))
     }
     points.sort { $0.x < $1.x }
     guard let first = points.first, let last = points.last,
       zip(points, points.dropFirst()).allSatisfy({ $0.x < $1.x })
     else {
-      throw BlendError("GraphicEQ needs frequency/gain pairs with distinct frequencies.")
+      throw SwiftAudioError("GraphicEQ needs frequency/gain pairs with distinct frequencies.")
     }
     var index = 0
     return (0...32768).map { bin in
@@ -54,7 +54,7 @@ enum EQImport {
 
   private static func filter(_ text: String) throws -> [Double] {
     guard let args = captures(#"^([a-z]+)\s*(.*)$"#, text) else {
-      throw BlendError("Expected a filter type after ON.")
+      throw SwiftAudioError("Expected a filter type after ON.")
     }
     let label = args[1].uppercased()
     let params = args[2].replacingOccurrences(of: ",", with: ".")
@@ -64,7 +64,7 @@ enum EQImport {
     ]
     let kind = aliases[label] ?? label
     guard ["PK", "LS", "HS", "LP", "HP", "BP", "NO"].contains(kind) else {
-      throw BlendError("Unsupported active filter \(label).")
+      throw SwiftAudioError("Unsupported active filter \(label).")
     }
     func field(_ key: String, _ suffix: String = "") throws -> Double? {
       if let m = captures(
@@ -74,13 +74,13 @@ enum EQImport {
         return value
       }
       if captures(#"\b"# + key + #"\b"#, params) != nil {
-        throw BlendError("Invalid \(key) value.")
+        throw SwiftAudioError("Invalid \(key) value.")
       }
       return nil
     }
     guard let freq = captures(#"\bFc\s*("# + number + #")\s*(k?)hz\b"#, params),
       let parsed = Double(freq[1])
-    else { throw BlendError("Expected Fc in Hz.") }
+    else { throw SwiftAudioError("Expected Fc in Hz.") }
     var fc = parsed * (freq[2].isEmpty ? 1 : 1000)
     let gain = try field("Gain", "(?:dB)?")
     let bandwidth = try field(#"BW\s+Oct"#)
@@ -88,14 +88,14 @@ enum EQImport {
     let slope = captures("^(" + number + #")\s*dB\b"#, params).flatMap { Double($0[1]) }
     let forms = [slope, bandwidth, q].compactMap { $0 }
     guard fc > 0 && fc < 24000, forms.count <= 1, forms.allSatisfy({ $0.isFinite && $0 > 0 }) else {
-      throw BlendError(
+      throw SwiftAudioError(
         "Expected Fc between 0 and 24 kHz and at most one positive Q, bandwidth or slope.")
     }
     if ["PK", "LS", "HS"].contains(kind) && gain == nil {
-      throw BlendError("\(label) requires a gain.")
+      throw SwiftAudioError("\(label) requires a gain.")
     }
     if kind == "LS" || kind == "HS" {
-      guard bandwidth == nil else { throw BlendError("A shelf takes Q or a slope.") }
+      guard bandwidth == nil else { throw SwiftAudioError("A shelf takes Q or a slope.") }
       let a = pow(10, (gain ?? 0) / 40)
       let invS =
         q.map { (1 / ($0 * $0) - 2) / (a + 1 / a) + 1 } ?? slope.map { 12 / $0 } ?? (1 / 0.9)
@@ -105,18 +105,18 @@ enum EQImport {
       }
       q = q ?? 1 / sqrt((a + 1 / a) * (invS - 1) + 2)
     } else {
-      guard slope == nil else { throw BlendError("Only shelf filters accept a slope.") }
+      guard slope == nil else { throw SwiftAudioError("Only shelf filters accept a slope.") }
       if let bandwidth {
         let w = 2 * Double.pi * fc / 48000
         q = 1 / (2 * sinh(log(2) / 2 * bandwidth * w / sin(w)))
       }
-      if kind == "PK" && q == nil { throw BlendError("\(label) requires Q or BW Oct.") }
+      if kind == "PK" && q == nil { throw SwiftAudioError("\(label) requires Q or BW Oct.") }
     }
     let quality = q ?? (kind == "NO" ? 30 : sqrt(0.5))
     guard fc > 0 && fc < 24000, quality.isFinite, quality > 0 else {
-      throw BlendError("Filter is outside the design range.")
+      throw SwiftAudioError("Filter is outside the design range.")
     }
-    return BlendDSP.biquadDB(kind, frequency: fc, gain: gain ?? 0, q: quality)
+    return SwiftAudioDSP.biquadDB(kind, frequency: fc, gain: gain ?? 0, q: quality)
   }
 
   static func curve(_ url: URL) throws -> [Double] {
@@ -133,7 +133,7 @@ enum EQImport {
         } else if captures(#"^filter\s*\d*$"#, key) != nil {
           if captures(#"^(?:off\b|on\s+none\b)"#, value) != nil { continue }
           guard let spec = captures(#"^on\s+(.+)$"#, value) else {
-            throw BlendError("Expected ON or OFF.")
+            throw SwiftAudioError("Expected ON or OFF.")
           }
           delta = try filter(spec[1])
         } else if ["channel", "include", "convolution", "copy", "delay", "if", "device", "stage"]
@@ -146,18 +146,18 @@ enum EQImport {
           {
             continue
           }
-          throw BlendError("Export a standalone shared stereo EQ without \(key).")
+          throw SwiftAudioError("Export a standalone shared stereo EQ without \(key).")
         } else {
           continue
         }
         for bin in db.indices { db[bin] += delta[bin] }
         count += 1
       } catch {
-        throw BlendError("\(url.lastPathComponent):\(i + 1): \(error.localizedDescription)")
+        throw SwiftAudioError("\(url.lastPathComponent):\(i + 1): \(error.localizedDescription)")
       }
     }
     guard count > 0, db.allSatisfy(\.isFinite) else {
-      throw BlendError("No valid active magnitude filters in \(url.path).")
+      throw SwiftAudioError("No valid active magnitude filters in \(url.path).")
     }
     return db
   }

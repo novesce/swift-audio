@@ -1,4 +1,4 @@
-pkgname=blend-audio-git
+pkgname=swift-audio-git
 pkgver=r1
 pkgrel=1
 pkgdesc='Swift and Adwaita EasyEffects preset designer for headphones and speakers'
@@ -8,6 +8,9 @@ license=('GPL-3.0-only' 'CC-BY-NC-SA-4.0' 'LicenseRef-MIT-KEMAR')
 depends=('swift-language' 'libadwaita>=1.5' 'gtksourceview5' 'git' 'curl'
          'pipewire-audio' 'easyeffects>=8.2.9' 'lsp-plugins-lv2' 'calf')
 makedepends=('pkgconf')
+provides=('swift-audio')
+conflicts=('swift-audio' 'blend-audio-git')
+replaces=('blend-audio-git')
 optdepends=(
     'wireplumber: manage devices and streams on a desktop PipeWire session'
     'pipewire-alsa: route ALSA default-device clients through PipeWire'
@@ -15,26 +18,26 @@ optdepends=(
     'libpulse: capture desktop playback for the live spectrogram'
     'ffmpeg: display or save the live spectrogram'
 )
-source=('blend::git+https://github.com/novesce/swift-audio.git')
+source=('swift-audio::git+https://github.com/novesce/swift-audio.git')
 sha256sums=('SKIP')
 
 pkgver() {
-    cd "$srcdir/blend"
+    cd "$srcdir/swift-audio"
     printf 'r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 build() {
-    cd "$srcdir/blend"
+    cd "$srcdir/swift-audio"
     make build
 }
 
 check() {
-    cd "$srcdir/blend"
+    cd "$srcdir/swift-audio"
     make test
 }
 
 package() {
-    cd "$srcdir/blend"
+    cd "$srcdir/swift-audio"
     make install PREFIX=/usr DESTDIR="$pkgdir"
-    install -Dm644 -t "$pkgdir/usr/share/easyeffects/output/blend-audio" presets/*.json
+    install -Dm644 -t "$pkgdir/usr/share/easyeffects/output/swift-audio" presets/*.json
 }

@@ -9,7 +9,7 @@ private struct EQGroup {
   }
 }
 
-extension BlendDSP {
+extension SwiftAudioDSP {
   private static func groups(_ plugins: [(String, [String: Any])]) throws -> ([EQGroup], Double) {
     var result = [EQGroup]()
     var gain = 0.0

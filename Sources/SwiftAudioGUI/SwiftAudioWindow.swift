@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Adwaita
-import BlendCore
+import SwiftAudioCore
 import Foundation
 
 @MainActor
-final class BlendWindow {
+final class SwiftAudioWindow {
     let window: ApplicationWindow
     private let pages = ViewStack()
     private let device = ComboRow()
@@ -14,14 +14,14 @@ final class BlendWindow {
     private let applyButton = Button(label: "Apply preset")
     private let installButton = Button(label: "Install only")
     private let libraryTools = Box(orientation: .horizontal, spacing: 8)
-    private var presets: [BlendPreset] = []
+    private var presets: [SwiftAudioPreset] = []
     private var bundledURLs: Set<URL> = []
     private var aliases: [String: String] = [:]
     private var devices: [String] = []
-    private var choices: [BlendPreset] = []
+    private var choices: [SwiftAudioPreset] = []
 
     init(app: Application) {
-        window = ApplicationWindow(application: app, title: "Blend", width: 620, height: 480)
+        window = ApplicationWindow(application: app, title: "Swift Audio", width: 620, height: 480)
         pages.addTitledWithIcon(libraryPage(), name: "library", title: "Presets", iconName: "audio-headphones-symbolic")
         pages.addTitledWithIcon(designerPage(), name: "designer", title: "Designer", iconName: "preferences-system-symbolic")
         let switcher = ViewSwitcher()
@@ -39,17 +39,17 @@ final class BlendWindow {
         content.append(feedback)
         window.setContent(ToolbarView(content: content, topBar: bar))
         do {
-            presets = try BlendLibrary.catalog()
+            presets = try SwiftAudioLibrary.catalog()
             bundledURLs = Set(presets.map { $0.url.standardizedFileURL })
-            aliases = try BlendLibrary.presetAliases()
+            aliases = try SwiftAudioLibrary.presetAliases()
             // Keep installed edits distinct from the bundled versions.
-            let folder = BlendLibrary.defaultDirectory.appendingPathComponent("output")
+            let folder = SwiftAudioLibrary.defaultDirectory.appendingPathComponent("output")
             if FileManager.default.fileExists(atPath: folder.path) {
                 let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey],
                                                                        options: .skipsHiddenFiles)
                 for url in files where url.pathExtension.lowercased() == "json" {
                     if try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true {
-                        presets.append(BlendPreset(name: url.deletingPathExtension().lastPathComponent, url: url))
+                        presets.append(SwiftAudioPreset(name: url.deletingPathExtension().lastPathComponent, url: url))
                     }
                 }
             }
@@ -93,13 +93,13 @@ final class BlendWindow {
         return ScrolledWindow(child: clamp)
     }
 
-    private func displayName(_ preset: BlendPreset) -> String {
+    private func displayName(_ preset: SwiftAudioPreset) -> String {
         aliases[preset.name] ?? preset.name
     }
 
-    private func collection(_ preset: BlendPreset) -> String {
+    private func collection(_ preset: SwiftAudioPreset) -> String {
         if preset.url.deletingLastPathComponent().standardizedFileURL.path ==
-            BlendLibrary.defaultDirectory.appendingPathComponent("output").standardizedFileURL.path {
+            SwiftAudioLibrary.defaultDirectory.appendingPathComponent("output").standardizedFileURL.path {
             return "Installed"
         }
         guard bundledURLs.contains(preset.url.standardizedFileURL) else { return "Opened" }
@@ -108,7 +108,7 @@ final class BlendWindow {
         return String(name[..<divider.lowerBound])
     }
 
-    private func reloadLibrary(prefer selected: BlendPreset?) {
+    private func reloadLibrary(prefer selected: SwiftAudioPreset?) {
         devices = Array(Set(presets.map(collection))).sorted()
         device.setModel(StringList(devices))
         let preferred = selected.map(collection) ?? "Universal"
@@ -187,11 +187,11 @@ final class BlendWindow {
         let title = displayName(preset)
         perform(message: apply ? "Applying preset…" : "Installing preset…") {
             if apply {
-                try BlendLibrary.apply(preset)
+                try SwiftAudioLibrary.apply(preset)
                 return ("Applied \(title).", nil)
             }
-            let url = try BlendLibrary.install(preset)
-            return ("Installed \(title) in EasyEffects.", BlendPreset(name: preset.name, url: url))
+            let url = try SwiftAudioLibrary.install(preset)
+            return ("Installed \(title) in EasyEffects.", SwiftAudioPreset(name: preset.name, url: url))
         }
     }
 
@@ -204,8 +204,8 @@ final class BlendWindow {
             do {
                 guard let path = try result.get() else { return }
                 let url = URL(fileURLWithPath: path)
-                try BlendLibrary.validPreset(Data(contentsOf: url))
-                let preset = BlendPreset(name: url.deletingPathExtension().lastPathComponent, url: url)
+                try SwiftAudioLibrary.validPreset(Data(contentsOf: url))
+                let preset = SwiftAudioPreset(name: url.deletingPathExtension().lastPathComponent, url: url)
                 self.select(preset)
                 self.report("Opened \(self.displayName(preset)).")
             } catch {
@@ -251,25 +251,25 @@ final class BlendWindow {
             if !name.isEmpty { args += ["--name", name] }
             let tokens = args
             self?.perform(message: "Generating preset…") {
-                let options = try BlendArguments.parse(tokens)
-                let results = try BlendGenerator.generate(options, resources: BlendLibrary.resourceRoot())
+                let options = try SwiftAudioArguments.parse(tokens)
+                let results = try SwiftAudioGenerator.generate(options, resources: SwiftAudioLibrary.resourceRoot())
                 guard let preset = results.first, results.count == 1 else {
-                    throw BlendError("The designer expected one output preset.")
+                    throw SwiftAudioError("The designer expected one output preset.")
                 }
-                let url = try BlendLibrary.write(preset.data, named: preset.name)
-                return ("Installed \(preset.name). Select Apply preset to listen.", BlendPreset(name: preset.name, url: url))
+                let url = try SwiftAudioLibrary.write(preset.data, named: preset.name)
+                return ("Installed \(preset.name). Select Apply preset to listen.", SwiftAudioPreset(name: preset.name, url: url))
             }
         }
         return page([group, generate])
     }
 
-    private func select(_ preset: BlendPreset) {
+    private func select(_ preset: SwiftAudioPreset) {
         if !presets.contains(preset) { presets.append(preset) }
         reloadLibrary(prefer: preset)
         pages.visibleChildName = "library"
     }
 
-    private func perform(message: String, operation: @escaping @Sendable () throws -> (String, BlendPreset?)) {
+    private func perform(message: String, operation: @escaping @Sendable () throws -> (String, SwiftAudioPreset?)) {
         pages.sensitive = false
         report(message)
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in

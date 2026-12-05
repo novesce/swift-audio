@@ -2,7 +2,7 @@
 import Foundation
 import XCTest
 
-@testable import BlendCore
+@testable import SwiftAudioCore
 
 final class LibraryTests: XCTestCase {
   private var temporary: URL!
@@ -13,33 +13,33 @@ final class LibraryTests: XCTestCase {
   override func tearDownWithError() throws { try FileManager.default.removeItem(at: temporary) }
 
   func testBundleExportsAndInterruptionSafety() throws {
-    let presets = try BlendLibrary.catalog()
+    let presets = try SwiftAudioLibrary.catalog()
     XCTAssertEqual(presets.count, Set(presets.map(\.name)).count)
     XCTAssertTrue(presets.contains { $0.name == "Universal · Tactile" })
     XCTAssertTrue(presets.contains { $0.name.contains("Galaxy Buds4 Pro") })
     for preset in presets {
-      let file = try BlendLibrary.install(preset, to: temporary)
+      let file = try SwiftAudioLibrary.install(preset, to: temporary)
       let original = try Data(contentsOf: preset.url)
       XCTAssertEqual(try Data(contentsOf: file), original)
       XCTAssertThrowsError(
-        try BlendLibrary.write(Data("{}".utf8), named: preset.name, to: temporary))
+        try SwiftAudioLibrary.write(Data("{}".utf8), named: preset.name, to: temporary))
       XCTAssertEqual(try Data(contentsOf: file), original)
     }
     XCTAssertThrowsError(
-      try BlendLibrary.install(BlendPreset(name: "../escaped", url: presets[0].url), to: temporary))
+      try SwiftAudioLibrary.install(SwiftAudioPreset(name: "../escaped", url: presets[0].url), to: temporary))
     XCTAssertFalse(
       FileManager.default.fileExists(atPath: temporary.appendingPathComponent("escaped.json").path))
   }
 
   func testLegacyAndShortNamesLoadTheSamePreset() throws {
-    let aliases = try BlendLibrary.presetAliases()
-    let catalog = try BlendLibrary.catalog()
+    let aliases = try SwiftAudioLibrary.presetAliases()
+    let catalog = try SwiftAudioLibrary.catalog()
     XCTAssertEqual(Set(aliases.values), Set(catalog.map(\.name)))
     XCTAssertEqual(aliases.count, Set(aliases.values).count)
     for (old, new) in aliases {
-      let preset = try BlendLibrary.bundledPreset(named: new)
-      XCTAssertEqual(try BlendLibrary.bundledPreset(named: old), preset)
-      XCTAssertEqual(try BlendLibrary.bundledPreset(named: new.replacingOccurrences(of: " · ", with: " - ")), preset)
+      let preset = try SwiftAudioLibrary.bundledPreset(named: new)
+      XCTAssertEqual(try SwiftAudioLibrary.bundledPreset(named: old), preset)
+      XCTAssertEqual(try SwiftAudioLibrary.bundledPreset(named: new.replacingOccurrences(of: " · ", with: " - ")), preset)
       XCTAssertEqual(preset.url.deletingPathExtension().lastPathComponent, new)
     }
   }
@@ -56,21 +56,21 @@ final class LibraryTests: XCTestCase {
     let current = presets.appendingPathComponent(new + ".json")
     try Data().write(to: current)
     try Data().write(to: presets.appendingPathComponent(old + ".json"))
-    XCTAssertEqual(try BlendLibrary.catalog(in: temporary), [BlendPreset(name: new, url: current)])
+    XCTAssertEqual(try SwiftAudioLibrary.catalog(in: temporary), [SwiftAudioPreset(name: new, url: current)])
   }
 
   func testCLIParsing() throws {
-    let options = try BlendArguments.parse([
+    let options = try SwiftAudioArguments.parse([
       "--atmos", "--angle=45", "--bass", "-2", "--name", "Living room",
     ])
     XCTAssertEqual(
       options.values, ["atmos": "0.75", "angle": "45", "bass": "-2", "name": "Living room"])
-    XCTAssertEqual(try BlendArguments.parse(["--surround", "0"]).values["surround"], "0")
+    XCTAssertEqual(try SwiftAudioArguments.parse(["--surround", "0"]).values["surround"], "0")
     for invalid in [
       ["--hp", "left", "--universal"], ["--unknown"], ["--hp"], ["--ir-rate", "--tight-kick"],
       ["--tight-kick=yes"], ["--angle", "30.1"], ["--name", "../gone"],
     ] {
-      XCTAssertThrowsError(try BlendArguments.parse(invalid), "\(invalid)")
+      XCTAssertThrowsError(try SwiftAudioArguments.parse(invalid), "\(invalid)")
     }
   }
 
@@ -94,19 +94,19 @@ final class LibraryTests: XCTestCase {
 
   func testStereoSpectrogramMeasuresOppositeAndIndependentTones() {
     func tone(_ hz: Double, _ amp: Double) -> [Double] {
-      (0..<BlendSpectrogram.size).map { sin(2 * .pi * hz * Double($0) / 48000) * amp }
+      (0..<SwiftAudioSpectrogram.size).map { sin(2 * .pi * hz * Double($0) / 48000) * amp }
     }
     let left = tone(1500, 0.5)
     let right = tone(6000, 0.25)
-    let same = BlendSpectrogram.power(left: left, right: left)
-    XCTAssertEqual(same, BlendSpectrogram.power(left: left, right: left.map(-)))
-    let stereo = BlendSpectrogram.power(left: left, right: right)
+    let same = SwiftAudioSpectrogram.power(left: left, right: left)
+    XCTAssertEqual(same, SwiftAudioSpectrogram.power(left: left, right: left.map(-)))
+    let stereo = SwiftAudioSpectrogram.power(left: left, right: right)
     for (hz, amp) in [(1500.0, 0.5), (6000.0, 0.25)] {
-      let row = BlendSpectrogram.edges.firstIndex(where: { $0 > hz })! - 1
+      let row = SwiftAudioSpectrogram.edges.firstIndex(where: { $0 > hz })! - 1
       XCTAssertEqual(stereo[row], amp * amp, accuracy: 1e-6)
     }
     XCTAssertEqual(
-      BlendSpectrogram.power(left: tone(22500, 1), right: tone(22500, 1)).max()!, 0, accuracy: 1e-10
+      SwiftAudioSpectrogram.power(left: tone(22500, 1), right: tone(22500, 1)).max()!, 0, accuracy: 1e-10
     )
   }
 
@@ -127,31 +127,31 @@ final class LibraryTests: XCTestCase {
     }
     let graph = [node(1, "ee_soe_output_level"), node(2, "bluez.1"), node(3, "speaker"), link(2)]
     XCTAssertEqual(
-      try BlendSpectrogram.monitor(sinks: sinks, defaultSink: "speaker", graph: graph), "ear-tap")
+      try SwiftAudioSpectrogram.monitor(sinks: sinks, defaultSink: "speaker", graph: graph), "ear-tap")
     XCTAssertThrowsError(
-      try BlendSpectrogram.monitor(sinks: sinks, defaultSink: "speaker", graph: graph + [link(3)]))
+      try SwiftAudioSpectrogram.monitor(sinks: sinks, defaultSink: "speaker", graph: graph + [link(3)]))
     XCTAssertEqual(
-      try BlendSpectrogram.monitor(sinks: [speaker, headset], defaultSink: "speaker", graph: []),
+      try SwiftAudioSpectrogram.monitor(sinks: [speaker, headset], defaultSink: "speaker", graph: []),
       "room-tap")
     XCTAssertThrowsError(
-      try BlendSpectrogram.monitor(sinks: sinks, defaultSink: "speaker", graph: []))
+      try SwiftAudioSpectrogram.monitor(sinks: sinks, defaultSink: "speaker", graph: []))
   }
 
   func testSavedTactileAndCombinedPreserveListeningControls() throws {
-    let root = try BlendLibrary.resourceRoot()
+    let root = try SwiftAudioLibrary.resourceRoot()
     for profile in ["combined", "tactile"] {
-      let options = try BlendArguments.parse([
+      let options = try SwiftAudioArguments.parse([
         "--tight-kick", "--hp", "AirPods Max 2", "--bass-profile", profile, "--compute", "cpu",
       ])
-      let item = try XCTUnwrap(BlendGenerator.generate(options, resources: root).first)
+      let item = try XCTUnwrap(SwiftAudioGenerator.generate(options, resources: root).first)
       let original = try Data(contentsOf: root.appendingPathComponent("presets/\(item.name).json"))
       let expected = try XCTUnwrap(JSONSerialization.jsonObject(with: original) as? NSDictionary)
       XCTAssertEqual(try JSONSerialization.jsonObject(with: item.data) as? NSDictionary, expected)
 
-      let universal = try BlendArguments.parse([
+      let universal = try SwiftAudioArguments.parse([
         "--tight-kick", "--universal", "--bass-profile", profile, "--compute", "cpu",
       ])
-      let exported = try XCTUnwrap(BlendGenerator.generate(universal, resources: root).first)
+      let exported = try XCTUnwrap(SwiftAudioGenerator.generate(universal, resources: root).first)
       let output = try XCTUnwrap(
         (JSONSerialization.jsonObject(with: exported.data) as? [String: NSDictionary])?["output"])
       let ref = try XCTUnwrap(expected["output"] as? NSDictionary)

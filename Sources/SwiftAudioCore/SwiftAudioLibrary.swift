@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 
-public struct BlendError: LocalizedError, CustomStringConvertible {
+public struct SwiftAudioError: LocalizedError, CustomStringConvertible {
   public let description: String
   public var errorDescription: String? { description }
   public init(_ message: String) { description = message }
@@ -20,7 +20,7 @@ enum SystemTool {
   @discardableResult
   static func run(_ name: String, _ arguments: [String]) throws -> Data {
     guard let executable = location(name) else {
-      throw BlendError("Install \(name) to use this command.")
+      throw SwiftAudioError("Install \(name) to use this command.")
     }
     let process = Process()
     process.executableURL = executable
@@ -31,13 +31,13 @@ enum SystemTool {
     let result = output.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
     guard process.terminationStatus == 0 else {
-      throw BlendError("\(name) failed with exit status \(process.terminationStatus).")
+      throw SwiftAudioError("\(name) failed with exit status \(process.terminationStatus).")
     }
     return result
   }
 }
 
-public struct BlendPreset: Sendable, Hashable {
+public struct SwiftAudioPreset: Sendable, Hashable {
   public let name: String
   public let url: URL
   public init(name: String, url: URL) {
@@ -46,19 +46,19 @@ public struct BlendPreset: Sendable, Hashable {
   }
 }
 
-public enum BlendLibrary {
+public enum SwiftAudioLibrary {
   private static let fm = FileManager.default
   public static func resourceRoot() throws -> URL {
     let env = ProcessInfo.processInfo.environment
     var candidates: [URL] = []
-    if let override = env["BLEND_RESOURCE_DIR"], !override.isEmpty {
+    if let override = env["SWIFT_AUDIO_RESOURCE_DIR"], !override.isEmpty {
       candidates = [URL(fileURLWithPath: override)]
     } else {
       // Executable-relative discovery supports both user and distro installations.
       let executable = URL(fileURLWithPath: try fm.destinationOfSymbolicLink(atPath: "/proc/self/exe"))
       let parent = executable.deletingLastPathComponent()
       candidates.append(
-        parent.deletingLastPathComponent().appendingPathComponent("share/blend-audio"))
+        parent.deletingLastPathComponent().appendingPathComponent("share/swift-audio"))
       var directory = parent
       while directory.path != "/" {
         if fm.fileExists(atPath: directory.appendingPathComponent("Package.swift").path) {
@@ -67,7 +67,7 @@ public enum BlendLibrary {
         }
         directory.deleteLastPathComponent()
       }
-      candidates.append(URL(fileURLWithPath: "/usr/share/blend-audio"))
+      candidates.append(URL(fileURLWithPath: "/usr/share/swift-audio"))
     }
     guard
       let root = candidates.first(where: {
@@ -75,8 +75,8 @@ public enum BlendLibrary {
           && fm.fileExists(atPath: $0.appendingPathComponent("presets").path)
       })
     else {
-      throw BlendError(
-        "Blend's preset library could not be located. Set BLEND_RESOURCE_DIR to the installed data directory or repository root."
+      throw SwiftAudioError(
+        "The Swift Audio preset library could not be located. Set SWIFT_AUDIO_RESOURCE_DIR to the installed data directory or repository root."
       )
     }
     return root
@@ -91,20 +91,20 @@ public enum BlendLibrary {
     return try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
   }
 
-  public static func catalog() throws -> [BlendPreset] { try catalog(in: resourceRoot()) }
+  public static func catalog() throws -> [SwiftAudioPreset] { try catalog(in: resourceRoot()) }
 
-  public static func bundledPreset(named name: String) throws -> BlendPreset {
+  public static func bundledPreset(named name: String) throws -> SwiftAudioPreset {
     let aliases = try presetAliases()
     let canonical = aliases[name] ?? name.replacingOccurrences(of: " - ", with: " · ")
     guard let item = try catalog().first(where: { $0.name == canonical }) else {
-      throw BlendError("No bundled preset named '\(name)'. Use blend-audio list or supply a JSON file.")
+      throw SwiftAudioError("No bundled preset named '\(name)'. Use swift-audio list or supply a JSON file.")
     }
     return item
   }
 
-  static func catalog(in root: URL) throws -> [BlendPreset] {
+  static func catalog(in root: URL) throws -> [SwiftAudioPreset] {
     let aliases = try presetAliases(in: root)
-    var result: [String: BlendPreset] = [:]
+    var result: [String: SwiftAudioPreset] = [:]
     for dir in ["presets", "headset-presets"] {
       let folder = root.appendingPathComponent(dir)
       guard
@@ -120,7 +120,7 @@ public enum BlendLibrary {
         let name = aliases[stem] ?? stem
         // Upgrades can leave an old bundled file next to its renamed successor.
         if name == stem || result[name] == nil {
-          result[name] = BlendPreset(name: name, url: url)
+          result[name] = SwiftAudioPreset(name: name, url: url)
         }
       }
     }
@@ -132,7 +132,7 @@ public enum BlendLibrary {
       ![".", ".."].contains(name), !name.contains("/"),
       name.rangeOfCharacter(from: .controlCharacters) == nil
     else {
-      throw BlendError("Use a preset name without path separators or control characters.")
+      throw SwiftAudioError("Use a preset name without path separators or control characters.")
     }
   }
 
@@ -142,7 +142,7 @@ public enum BlendLibrary {
       let order = output["plugins_order"] as? [String],
       Set(order).count == order.count, order.allSatisfy({ output[$0] is [String: Any] })
     else {
-      throw BlendError(
+      throw SwiftAudioError(
         "The file must contain an EasyEffects output preset with a valid plugins_order.")
     }
   }
@@ -175,12 +175,12 @@ public enum BlendLibrary {
   }
 
   @discardableResult
-  public static func install(_ preset: BlendPreset, to directory: URL? = nil) throws -> URL {
+  public static func install(_ preset: SwiftAudioPreset, to directory: URL? = nil) throws -> URL {
     try write(Data(contentsOf: preset.url), named: preset.name, to: directory)
   }
 
   /// Install to the selected native/Flatpak EasyEffects library, then request playback.
-  public static func apply(_ preset: BlendPreset) throws {
+  public static func apply(_ preset: SwiftAudioPreset) throws {
     try install(preset)
     let flatpak = fm.homeDirectoryForCurrentUser.appendingPathComponent(
       ".var/app/com.github.wwmm.easyeffects/data/easyeffects")

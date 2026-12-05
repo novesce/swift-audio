@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 
-extension BlendDSP {
+extension SwiftAudioDSP {
   /// Read little-endian RIFF PCM (including packed 24-bit) or IEEE float. Channels are planar.
   public static func readWAV(_ url: URL) throws -> (rate: Int, channels: [[Double]]) {
     let bytes = try Data(contentsOf: url, options: .mappedIfSafe)

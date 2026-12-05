@@ -2,23 +2,23 @@
 import PackageDescription
 
 let package = Package(
-    name: "Blend",
+    name: "SwiftAudio",
     products: [
-        .library(name: "BlendCore", targets: ["BlendCore"]),
-        .executable(name: "blend-audio", targets: ["BlendCLI"]),
-        .executable(name: "blend-gui", targets: ["BlendGUI"]),
+        .library(name: "SwiftAudioCore", targets: ["SwiftAudioCore"]),
+        .executable(name: "swift-audio", targets: ["SwiftAudioCLI"]),
+        .executable(name: "swift-audio-gui", targets: ["SwiftAudioGUI"]),
     ],
     dependencies: [
         .package(url: "https://github.com/makoni/swift-adwaita.git", exact: "2.1.1"),
     ],
     targets: [
-        .target(name: "BlendCore"),
-        .executableTarget(name: "BlendCLI", dependencies: ["BlendCore"]),
+        .target(name: "SwiftAudioCore"),
+        .executableTarget(name: "SwiftAudioCLI", dependencies: ["SwiftAudioCore"]),
         .executableTarget(
-            name: "BlendGUI",
-            dependencies: ["BlendCore", .product(name: "Adwaita", package: "swift-adwaita")]
+            name: "SwiftAudioGUI",
+            dependencies: ["SwiftAudioCore", .product(name: "Adwaita", package: "swift-adwaita")]
         ),
-        .testTarget(name: "BlendCoreTests", dependencies: ["BlendCore"]),
+        .testTarget(name: "SwiftAudioCoreTests", dependencies: ["SwiftAudioCore"]),
     ],
     swiftLanguageModes: [.v6]
 )

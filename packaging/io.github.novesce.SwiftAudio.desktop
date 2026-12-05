@@ -1,8 +1,8 @@
 [Desktop Entry]
-Name=Blend
+Name=Swift Audio
 GenericName=EasyEffects Preset Designer
 Comment=Build and apply audio presets for headphones and speakers
-Exec=blend-gui
+Exec=swift-audio-gui
 Icon=audio-headphones
 Type=Application
 Categories=AudioVideo;Audio;GTK;
