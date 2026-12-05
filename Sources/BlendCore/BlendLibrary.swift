@@ -82,10 +82,29 @@ public enum BlendLibrary {
     return root
   }
 
+  public static func presetAliases() throws -> [String: String] {
+    try presetAliases(in: resourceRoot())
+  }
+
+  private static func presetAliases(in root: URL) throws -> [String: String] {
+    let url = root.appendingPathComponent("data/preset-names.json")
+    return try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
+  }
+
   public static func catalog() throws -> [BlendPreset] { try catalog(in: resourceRoot()) }
 
+  public static func bundledPreset(named name: String) throws -> BlendPreset {
+    let aliases = try presetAliases()
+    let canonical = aliases[name] ?? name.replacingOccurrences(of: " - ", with: " · ")
+    guard let item = try catalog().first(where: { $0.name == canonical }) else {
+      throw BlendError("No bundled preset named '\(name)'. Use blend-audio list or supply a JSON file.")
+    }
+    return item
+  }
+
   static func catalog(in root: URL) throws -> [BlendPreset] {
-    var result: [BlendPreset] = []
+    let aliases = try presetAliases(in: root)
+    var result: [String: BlendPreset] = [:]
     for dir in ["presets", "headset-presets"] {
       let folder = root.appendingPathComponent(dir)
       guard
@@ -97,10 +116,15 @@ public enum BlendLibrary {
         guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
           continue
         }
-        result.append(BlendPreset(name: url.deletingPathExtension().lastPathComponent, url: url))
+        let stem = url.deletingPathExtension().lastPathComponent
+        let name = aliases[stem] ?? stem
+        // Upgrades can leave an old bundled file next to its renamed successor.
+        if name == stem || result[name] == nil {
+          result[name] = BlendPreset(name: name, url: url)
+        }
       }
     }
-    return result.sorted { $0.name < $1.name }
+    return result.values.sorted { $0.name < $1.name }
   }
 
   static func checkedName(_ name: String) throws {

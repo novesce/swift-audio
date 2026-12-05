@@ -15,6 +15,8 @@ final class BlendWindow {
     private let installButton = Button(label: "Install only")
     private let libraryTools = Box(orientation: .horizontal, spacing: 8)
     private var presets: [BlendPreset] = []
+    private var bundledURLs: Set<URL> = []
+    private var aliases: [String: String] = [:]
     private var devices: [String] = []
     private var choices: [BlendPreset] = []
 
@@ -38,6 +40,8 @@ final class BlendWindow {
         window.setContent(ToolbarView(content: content, topBar: bar))
         do {
             presets = try BlendLibrary.catalog()
+            bundledURLs = Set(presets.map { $0.url.standardizedFileURL })
+            aliases = try BlendLibrary.presetAliases()
             // Keep installed edits distinct from the bundled versions.
             let folder = BlendLibrary.defaultDirectory.appendingPathComponent("output")
             if FileManager.default.fileExists(atPath: folder.path) {
@@ -89,16 +93,19 @@ final class BlendWindow {
         return ScrolledWindow(child: clamp)
     }
 
+    private func displayName(_ preset: BlendPreset) -> String {
+        aliases[preset.name] ?? preset.name
+    }
+
     private func collection(_ preset: BlendPreset) -> String {
-        if preset.url.deletingLastPathComponent().standardizedFileURL ==
-            BlendLibrary.defaultDirectory.appendingPathComponent("output").standardizedFileURL {
+        if preset.url.deletingLastPathComponent().standardizedFileURL.path ==
+            BlendLibrary.defaultDirectory.appendingPathComponent("output").standardizedFileURL.path {
             return "Installed"
         }
-        let name = preset.name
-        for target in ["AirPods Max 2", "Galaxy Buds4 Pro", "Arctis Nova Pro Wireless", "Universal"] where name.contains("(\(target)") {
-            return target
-        }
-        return name.contains("(no correction)") ? "Spatial" : "Other"
+        guard bundledURLs.contains(preset.url.standardizedFileURL) else { return "Opened" }
+        let name = displayName(preset)
+        guard let divider = name.range(of: " · ") else { return "Other" }
+        return String(name[..<divider.lowerBound])
     }
 
     private func reloadLibrary(prefer selected: BlendPreset?) {
@@ -112,16 +119,30 @@ final class BlendWindow {
     }
 
     private func reloadPresets() {
-        choices = devices.indices.contains(device.selected)
-            ? presets.filter { collection($0) == devices[device.selected] }.sorted { $0.name < $1.name }
-            : []
-        let names = choices.map { preset -> String in
-            var name = preset.name
-            if name.hasPrefix("Blend ") { name.removeFirst(6) }
-            let group = collection(preset)
-            let suffix = " (\(group))"
-            if name.hasSuffix(suffix) { name.removeLast(suffix.count) }
-            return name.replacingOccurrences(of: " (\(group), ", with: " (")
+        let group = devices.indices.contains(device.selected) ? devices[device.selected] : nil
+        choices = presets.filter { collection($0) == group }.sorted {
+            let left = displayName($0), right = displayName($1)
+            if left != right { return left < right }
+            let firstLegacy = aliases[$0.name] != nil
+            let secondLegacy = aliases[$1.name] != nil
+            if firstLegacy != secondLegacy { return !firstLegacy }
+            return $0.url.path < $1.url.path
+        }
+        let byDisplayName = Dictionary(grouping: choices, by: displayName)
+        let byFileName = Dictionary(grouping: choices, by: \.name)
+        let names = choices.map { preset in
+            let full = displayName(preset)
+            var label = full
+            if bundledURLs.contains(preset.url.standardizedFileURL), let group, full.hasPrefix(group + " · ") {
+                label = String(full.dropFirst((group + " · ").count))
+            }
+            if (byDisplayName[full]?.count ?? 0) > 1, aliases[preset.name] != nil {
+                label = "Legacy · " + label
+            }
+            if (byFileName[preset.name]?.count ?? 0) > 1 {
+                label += " (\(preset.url.deletingLastPathComponent().path))"
+            }
+            return label
         }
         presetRow.setModel(StringList(names))
         if !choices.isEmpty { presetRow.selected = 0 }
@@ -130,15 +151,16 @@ final class BlendWindow {
 
     private func updateSelection() {
         let selected = choices.indices.contains(presetRow.selected) ? choices[presetRow.selected] : nil
+        presetRow.tooltipText = selected?.url.path
         installButton.sensitive = selected != nil
         applyButton.sensitive = selected != nil
         guard let selected else {
             detail.text = "Open an EasyEffects output preset or create one in Designer."
             return
         }
-        if selected.name.contains("Combined Bass Tactile") {
+        if displayName(selected).hasSuffix(" · Tactile"), bundledURLs.contains(selected.url.standardizedFileURL) {
             detail.text = "Tight Kick with layered bass, extra attack around 105 Hz and a small lift around 3.3 kHz."
-        } else if selected.name.contains("Combined Bass") {
+        } else if displayName(selected).hasSuffix(" · Combined Bass"), bundledURLs.contains(selected.url.standardizedFileURL) {
             detail.text = "Tight Kick with extra weight around 72 Hz, body around 125 Hz and a low-mid cut."
         } else {
             detail.text = effectSummary(selected.url)
@@ -162,13 +184,14 @@ final class BlendWindow {
     private func useSelection(apply: Bool) {
         guard choices.indices.contains(presetRow.selected) else { return }
         let preset = choices[presetRow.selected]
+        let title = displayName(preset)
         perform(message: apply ? "Applying preset…" : "Installing preset…") {
             if apply {
                 try BlendLibrary.apply(preset)
-                return ("Applied \(preset.name).", nil)
+                return ("Applied \(title).", nil)
             }
             let url = try BlendLibrary.install(preset)
-            return ("Installed \(preset.name) in EasyEffects.", BlendPreset(name: preset.name, url: url))
+            return ("Installed \(title) in EasyEffects.", BlendPreset(name: preset.name, url: url))
         }
     }
 
@@ -184,7 +207,7 @@ final class BlendWindow {
                 try BlendLibrary.validPreset(Data(contentsOf: url))
                 let preset = BlendPreset(name: url.deletingPathExtension().lastPathComponent, url: url)
                 self.select(preset)
-                self.report("Opened \(preset.name).")
+                self.report("Opened \(self.displayName(preset)).")
             } catch {
                 self.report(error.localizedDescription, isError: true)
             }

@@ -6,10 +6,9 @@ extension PresetDesign {
     guard speaker == nil, isUniversal || model == "AirPods Max 2" else {
       throw DesignError("Saved bass profiles require Universal or AirPods Max 2.")
     }
-    let variant = choice == "combined" ? "Combined Bass" : "Combined Bass Tactile"
-    let prefix = "Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals"
+    let variant = choice == "combined" ? "Combined Bass" : "Tactile"
     let target = isUniversal ? "Universal" : "AirPods Max 2"
-    let source = root.appendingPathComponent("presets/\(prefix) (AirPods Max 2, \(variant)).json")
+    let source = root.appendingPathComponent("presets/\(presetName("AirPods Max 2", variant)).json")
     var plugins = try unpack(source)
     guard let primary = plugins.first?.1["input-gain"] as? Double else {
       throw DesignError("Saved bass profile lacks its primary EQ.")
@@ -21,7 +20,7 @@ extension PresetDesign {
         measured.map { clamp(level - $0, -6, 6) }, DSP.logWindow(10, 20, 15000, 21000))
       let fir = try DSP.minPhase(inverse, compute: compute)
       let matrix = diagonal(fir, fir)
-      let release = "\(prefix) (Universal, \(variant))"
+      let release = presetName("Universal", variant)
       let shared: Plugins
       if let fit = try verifiedFit(
         release, plugin: "equalizer#0", kernel: matrix, removeCalibration: false)
@@ -36,7 +35,7 @@ extension PresetDesign {
       plugins.insert(shared[0], at: 1)
     }
     try setGain(&plugins, primary + push)
-    return try encoded("\(prefix) (\(o["name"] ?? target), \(variant))", plugins)
+    return try encoded(presetName(o["name"] ?? target, variant), plugins)
   }
 
   func kick() throws -> Rendered {
@@ -71,23 +70,16 @@ extension PresetDesign {
     }
     let portable = speaker != nil || device.path != applePath || eqURL != nil
     var base = wav.channels
-    var label =
-      speaker.map { $0 == "laptop" ? "Laptop Speakers" : "Desktop Speakers" } ?? device.model
     if portable { base = try portableKick(reference: base, device: device) }
-    if let url = eqURL { label += ", " + url.deletingPathExtension().lastPathComponent }
     let aligned = try Timing.align(
       base, backend: compute, strict: true, laptop: speaker == "laptop", portable: portable)
     var k = aligned
     let s26 =
       o.has("galaxy-s26-plus")
       || (!o.has("samsung-mids") && (deviceName != nil || speaker != nil || eqURL != nil))
-    let variant: String
-    if o.has("original-mids") {
-      variant = ""
-    } else {
+    let originalMids = o.has("original-mids")
+    if !originalMids {
       let clear = o.has("clear-mids")
-      variant =
-        clear ? " Clear Mids" : (s26 ? " Galaxy S26+ Vocals" : " Galaxy Mids Voice Focus Plus")
       var mids =
         clear
         ? add(db("PK", 340, -1, 0.85), db("PK", 1700, 1.5, 0.85))
@@ -118,7 +110,7 @@ extension PresetDesign {
         }
       }
     }
-    if !variant.isEmpty {
+    if !originalMids {
       let lags = try Timing.lag(k, compute)
       let tested = Timing.bands.indices.filter {
         Timing.bands[$0] >= (speaker == "laptop" ? 100 : 31.5) && Timing.bands[$0] <= 125
@@ -137,20 +129,29 @@ extension PresetDesign {
       }
       k = k.map { Array($0.prefix(end)) }
     }
-    label = o["name"] ?? label
-    if o.has("limiter") { label += ", Limiter" }
-    if o.has("no-limiter") { label += ", No Limiter" }
-    let prefix = binaural || !portable ? "Blend Atmos Binaural Tight Kick" : "Blend Tight Kick"
-    var name = "\(prefix)\(variant) (\(label))"
+    var details = [String]()
+    if originalMids {
+      details.append("Original Mids")
+    } else if o.has("clear-mids") {
+      details.append("Clear Mids")
+    } else if !s26 {
+      details.append("Galaxy Mids")
+    }
+    if o.has("limiter") { details.append("Limiter") }
+    if o.has("no-limiter") { details.append("No Limiter") }
     if rate != 48000 {
-      name += " [\(rate) Hz]"
+      let khz = rate % 1000 == 0 ? String(rate / 1000) : String(Double(rate) / 1000)
+      details.append(khz + " kHz")
       k = k.map { DSP.resampleIR($0, from: 48000, to: rate) }
     }
     k = k.map { $0.map { Double(Float($0)) } }
     let referenceModel = universal ? "Universal" : "AirPods Max 2"
-    let release = prefix + variant + " (" + referenceModel + ")"
+    let tuning = binaural ? "Binaural Kick" : "Tight Kick"
+    let name = presetName(targetLabel(device.model), tuning, details: details)
+    // Both AirPods paths have the same native fit when using the stock calibration.
+    let release = presetName(referenceModel, universal ? tuning : "Tight Kick")
     let baseline =
-      speaker == nil && variant == " Galaxy S26+ Vocals" && rate == 48000
+      speaker == nil && !originalMids && !o.has("clear-mids") && s26 && rate == 48000
       && eqURL == nil && device.factory == nil && (device.path == nil || device.path == applePath)
     let filters: Plugins
     if baseline,

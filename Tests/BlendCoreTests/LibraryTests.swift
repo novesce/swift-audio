@@ -15,7 +15,7 @@ final class LibraryTests: XCTestCase {
   func testBundleExportsAndInterruptionSafety() throws {
     let presets = try BlendLibrary.catalog()
     XCTAssertEqual(presets.count, Set(presets.map(\.name)).count)
-    XCTAssertTrue(presets.contains { $0.name.contains("Universal, Combined Bass Tactile") })
+    XCTAssertTrue(presets.contains { $0.name == "Universal · Tactile" })
     XCTAssertTrue(presets.contains { $0.name.contains("Galaxy Buds4 Pro") })
     for preset in presets {
       let file = try BlendLibrary.install(preset, to: temporary)
@@ -29,6 +29,34 @@ final class LibraryTests: XCTestCase {
       try BlendLibrary.install(BlendPreset(name: "../escaped", url: presets[0].url), to: temporary))
     XCTAssertFalse(
       FileManager.default.fileExists(atPath: temporary.appendingPathComponent("escaped.json").path))
+  }
+
+  func testLegacyAndShortNamesLoadTheSamePreset() throws {
+    let aliases = try BlendLibrary.presetAliases()
+    let catalog = try BlendLibrary.catalog()
+    XCTAssertEqual(Set(aliases.values), Set(catalog.map(\.name)))
+    XCTAssertEqual(aliases.count, Set(aliases.values).count)
+    for (old, new) in aliases {
+      let preset = try BlendLibrary.bundledPreset(named: new)
+      XCTAssertEqual(try BlendLibrary.bundledPreset(named: old), preset)
+      XCTAssertEqual(try BlendLibrary.bundledPreset(named: new.replacingOccurrences(of: " · ", with: " - ")), preset)
+      XCTAssertEqual(preset.url.deletingPathExtension().lastPathComponent, new)
+    }
+  }
+
+  func testCatalogPrefersRenamedFileOnUpgrade() throws {
+    let old = "Blend Tight Kick Galaxy S26+ Vocals (Universal)"
+    let new = "Universal · Tight Kick"
+    let data = temporary.appendingPathComponent("data")
+    let presets = temporary.appendingPathComponent("presets")
+    for dir in [data, presets] {
+      try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    }
+    try JSONEncoder().encode([old: new]).write(to: data.appendingPathComponent("preset-names.json"))
+    let current = presets.appendingPathComponent(new + ".json")
+    try Data().write(to: current)
+    try Data().write(to: presets.appendingPathComponent(old + ".json"))
+    XCTAssertEqual(try BlendLibrary.catalog(in: temporary), [BlendPreset(name: new, url: current)])
   }
 
   func testCLIParsing() throws {

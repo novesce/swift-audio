@@ -16,6 +16,7 @@ final class GenerationTests: XCTestCase {
   func testUniversalStockResponseAndLimiterVariants() throws {
     let args = ["--tight-kick", "--compute", "cpu", "--universal"]
     let stock = try design(args)
+    XCTAssertEqual(stock.name, "Universal · Tight Kick")
     let file = try BlendLibrary.resourceRoot().appendingPathComponent("presets/\(stock.name).json")
     let saved = try XCTUnwrap(
       JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: NSDictionary])
@@ -34,7 +35,8 @@ final class GenerationTests: XCTestCase {
     XCTAssertEqual(
       try XCTUnwrap(trimmedEQ["input-gain"] as? Double),
       try XCTUnwrap(originalEQ["input-gain"] as? Double) - 2, accuracy: 1e-8)
-    XCTAssertTrue(trim.name.contains("No Limiter"))
+    XCTAssertEqual(limited.name, "Universal · Tight Kick (Limiter)")
+    XCTAssertEqual(trim.name, "Universal · Tight Kick (No Limiter)")
   }
 
   func testDeviceChainsAndAlternateGraphRate() throws {
@@ -43,11 +45,13 @@ final class GenerationTests: XCTestCase {
       laptop.body["plugins_order"] as? [String],
       ["filter#0", "compressor#0", "equalizer#0", "limiter#0"])
     let binaural = try design(["--binaural"])
+    XCTAssertEqual(laptop.name, "Laptop · Sharp")
+    XCTAssertEqual(binaural.name, "Universal · Binaural")
     XCTAssertNil(binaural.body["crossfeed#0"])
     let custom = try design([
       "--tight-kick", "--universal", "--ir-rate", "96000", "--compute", "cpu",
     ])
-    XCTAssertTrue(custom.name.hasSuffix("[96000 Hz]"))
+    XCTAssertEqual(custom.name, "Universal · Tight Kick (96 kHz)")
     XCTAssertEqual(
       custom.body["plugins_order"] as? [String], ["midside_equalizer#0", "level_meter#0"])
     let settings = try XCTUnwrap(custom.body["midside_equalizer#0"] as? [String: Any])
@@ -55,6 +59,25 @@ final class GenerationTests: XCTestCase {
     let bound = try BlendDSP.headroom(
       [("midside_equalizer#0", settings)], rate: 96000, transients: true)
     XCTAssertLessThanOrEqual(20 * log10(bound) + gain, -0.99)
+  }
+
+  func testGeneratedNamesDistinguishTuningsAndKeepCustomLabels() throws {
+    let base = ["--tight-kick", "--compute", "cpu"]
+    let universal = base + ["--universal"]
+    XCTAssertEqual(try design(universal + ["--binaural"]).name, "Universal · Binaural Kick")
+    XCTAssertEqual(
+      try design(universal + ["--clear-mids"]).name, "Universal · Tight Kick (Clear Mids)")
+    XCTAssertEqual(
+      try design(universal + ["--original-mids"]).name, "Universal · Tight Kick (Original Mids)")
+    XCTAssertEqual(
+      try design(universal + ["--samsung-mids"]).name, "Universal · Tight Kick (Galaxy Mids)")
+    let airpods = base + ["--hp", "AirPods Max 2"]
+    XCTAssertEqual(try design(airpods).name, "AirPods Max 2 · Tight Kick")
+    XCTAssertEqual(
+      try design(airpods + ["--bass-profile", "tactile"]).name, "AirPods Max 2 · Tactile")
+    XCTAssertEqual(
+      try design(airpods + ["--name", "Studio Pair", "--bass-profile", "combined"]).name,
+      "Studio Pair · Combined Bass")
   }
 
   func testUnsupportedSwitchesFailBeforeGenerating() throws {

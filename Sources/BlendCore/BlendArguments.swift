@@ -113,6 +113,7 @@ public enum BlendArguments {
       --out DIR | --ee-dir DIR             Write under DIR/output (Flatpak/native auto-detected)
 
     Examples
+      blend-audio apply "AirPods Max 2 · Tactile"
       blend-audio --tight-kick --hp "AirPods Max 2" --bass-profile tactile
       blend-audio --tight-kick --universal --bass-profile combined
       blend-audio --speakers laptop --laptop-sharp

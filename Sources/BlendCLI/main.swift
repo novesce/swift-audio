@@ -8,11 +8,7 @@ private func locate(_ name: String) throws -> BlendPreset {
   if url.pathExtension.lowercased() == "json", FileManager.default.fileExists(atPath: url.path) {
     return BlendPreset(name: url.deletingPathExtension().lastPathComponent, url: url)
   }
-  guard let item = try BlendLibrary.catalog().first(where: { $0.name == name }) else {
-    throw BlendError(
-      "No bundled preset named '\(name)'. Use blend-audio list or supply a JSON file.")
-  }
-  return item
+  return try BlendLibrary.bundledPreset(named: name)
 }
 
 private func run(_ args: [String]) throws {

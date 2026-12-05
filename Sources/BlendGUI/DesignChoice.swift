@@ -32,12 +32,12 @@ enum DesignOutput: String, CaseIterable {
 enum DesignTuning: String {
     case tightKick = "Tight Kick"
     case combined = "Combined Bass"
-    case tactile = "Combined Bass Tactile"
-    case binaural = "Binaural Tight Kick"
-    case noRoom = "Fidelity without room"
+    case tactile = "Tactile"
+    case binaural = "Binaural Kick"
+    case noRoom = "Fidelity No Room"
     case surround = "Fidelity Surround"
     case atmos = "Atmos"
-    case laptopSharp = "Laptop Speakers Sharp"
+    case laptopSharp = "Sharp"
 
     var arguments: [String] {
         switch self {

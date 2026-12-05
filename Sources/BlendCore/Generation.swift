@@ -149,6 +149,18 @@ struct PresetDesign {
   var eqURL: URL? { o["eq"].map(fileURL) }
   var rate: Int { Int(o["ir-rate"] ?? "48000") ?? 48000 }
 
+  func targetLabel(_ model: String) -> String {
+    if let custom = o["name"] { return custom }
+    let device = speaker?.capitalized ?? model
+    guard let eq = eqURL else { return device }
+    return "\(device), \(eq.deletingPathExtension().lastPathComponent)"
+  }
+
+  func presetName(_ device: String, _ tuning: String, details: [String] = []) -> String {
+    let name = "\(device) · \(tuning)"
+    return details.isEmpty ? name : name + " (" + details.joined(separator: ", ") + ")"
+  }
+
   init(_ options: GenerationOptions, root: URL) throws {
     o = options
     self.root = root

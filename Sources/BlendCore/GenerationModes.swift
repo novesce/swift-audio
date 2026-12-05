@@ -62,7 +62,7 @@ extension PresetDesign {
     lim.1["input-gain"] = -3.0
     lim.1["release"] = 80.0
     return try encoded(
-      o["name"] ?? "Blend Laptop Speakers Sharp Tight Kick",
+      presetName(targetLabel("Laptop"), "Sharp"),
       [rumble, ("compressor#0", compressor)] + filters + [lim])
   }
 
@@ -89,33 +89,29 @@ extension PresetDesign {
     }
     if binaural && !isAtmos {
       let h = try dev.map { try DSP.minPhase($0) }
-      let label =
-        o["name"]
-        ?? ((deviceName != nil && device.model != "Universal")
-          ? device.model : eqURL?.deletingPathExtension().lastPathComponent ?? "")
-      let name = "Blend Binaural" + (label.isEmpty ? "" : " (\(label))")
+      let name = presetName(targetLabel(device.model), "Binaural")
       return [
         try fidelity(
           name, kernel: diagonal(h[0], h[1]), device: device.model, mode: "music", spatial: false)
       ]
     }
-    var label = "no correction"
+    var fitLabel = "no correction"
     if device.model != "Universal" {
-      label =
+      fitLabel =
         (device.path != nil && device.path != applePath)
         ? device.model.split(separator: " ", maxSplits: 1).last.map(String.init) ?? device.model
         : device.model
     } else if let url = eqURL {
-      label = url.deletingPathExtension().lastPathComponent.replacingOccurrences(
+      fitLabel = url.deletingPathExtension().lastPathComponent.replacingOccurrences(
         of: #"(?i)[\s_-]*(parametric|graphic)?[\s_-]*eq$"#, with: "", options: .regularExpression
       ).trimmingCharacters(in: CharacterSet(charactersIn: " _-"))
-      if label.isEmpty { label = "custom EQ" }
+      if fitLabel.isEmpty { fitLabel = "custom EQ" }
     }
     let iemPattern =
       #"airpods(?!.*max)|buds|earpods|earbud|in-ear|\biem|true.?wireless|\btws\b|wf-|\bie[_ ]?\d|\ber\d|\bse\d{3}|fit.pro|powerbeats|urbeats|ibeats|beats.flex|ear.\(\d\)|^(kz|cca|trn|truthear|7hz|tin.hifi|blon|tanchjim|kiwi.ears|simgot|letshuoer|tangzu|thieaudio|dunu|campfire|64.audio|etymotic|tripowin|qdc|softears|empire.ears|unique.melody)\b"#
     if !direct && !o.has("over-ear")
       && (o.has("iem")
-        || label.range(of: iemPattern, options: [.regularExpression, .caseInsensitive]) != nil)
+        || fitLabel.range(of: iemPattern, options: [.regularExpression, .caseInsensitive]) != nil)
     {
       let h = try measurement(
         "Compatibility_Filters/FIRs_Stereo/Compatibility_In-Ear_Headphones.wav")
@@ -123,7 +119,7 @@ extension PresetDesign {
         add(dev[$0], DSP.magnitudeDB(h.channels[$0 % h.channels.count], rate: h.rate))
       }
     }
-    label = o["name"] ?? label
+    let label = targetLabel(device.model)
     let target = try harman()
     let voicing = try tone(atmos: isAtmos)
     let room = try direct ? nil : directions().fit(o.number("ear", 1))
@@ -135,7 +131,7 @@ extension PresetDesign {
     var musicReference: Matrix?
     let fits: [(String, Double)] =
       o.has("fit") && room != nil
-      ? [("", 1), ("Fit Small Ears", 0.92), ("Fit Large Ears", 1.08)] : [("", 1)]
+      ? [("", 1), ("Small Ears", 0.92), ("Large Ears", 1.08)] : [("", 1)]
     for (tag, ear) in fits {
       let measured = try room?.fit(ear)
       for m in (tag.isEmpty ? modes : ["music"]) {
@@ -150,13 +146,11 @@ extension PresetDesign {
           }
           if let ref = musicReference { k = try holdTimbre(k, ref) }
         }
-        var words = ["Blend"]
-        if isAtmos { words.append("Atmos") }
-        if binaural { words.append("Binaural") }
-        words += measured?.tags ?? []
-        if !tag.isEmpty { words.append(tag) }
+        var details = measured?.tags ?? []
+        if room != nil, o.number("ear", 1) != 1 { details.append("Ear \(o.number("ear", 1))") }
+        if !tag.isEmpty { details.append(tag) }
         let generated = try variants(
-          k, mode: mode, levels: levels(for: m, chosen: requestedLevels), words: words,
+          k, mode: mode, levels: levels(for: m, chosen: requestedLevels), details: details,
           label: label, model: device.model, reference: reference, device: dev, rear: measured?.rear
         )
         results += generated
@@ -301,10 +295,12 @@ extension PresetDesign {
   }
 
   func variants(
-    _ k: Matrix, mode: ListeningMode, levels: [String], words: [String], label: String,
+    _ k: Matrix, mode: ListeningMode, levels: [String], details: [String], label: String,
     model: String?, reference: Matrix?, device: Matrix, rear: Matrix?
   ) throws -> [Rendered] {
-    var prefix = words
+    var prefix = [String]()
+    if isAtmos { prefix.append("Atmos") }
+    if binaural { prefix.append("Binaural") }
     if mode.name != "music" { prefix.append(mode.name.capitalized) }
     let spatial =
       speaker == nil && !binaural && !o.has("no-room") && !o.has("binaural-bass")
@@ -327,7 +323,8 @@ extension PresetDesign {
       }
       result.append(
         try fidelity(
-          name.joined(separator: " ") + " (\(label))", kernel: target, device: model,
+          presetName(label, name.joined(separator: " "), details: details), kernel: target,
+          device: model,
           mode: mode.name, spatial: spatial, room: room, strength: strength))
     }
     let legacy = levels.filter { $0 != "fidelity" }
@@ -387,9 +384,8 @@ extension PresetDesign {
         let cap = try DSP.peakTrim(plugins, ceiling: -2)
         try setGain(&chain, min(matched, cap + requested))
       }
-      let name =
-        (prefix + (level == "loud" ? [] : [level.capitalized])).joined(separator: " ")
-        + " (\(label))"
+      let words = level == "loud" && !prefix.isEmpty ? prefix : prefix + [level.capitalized]
+      let name = presetName(label, words.joined(separator: " "), details: details)
       result.append(try encoded(name, chain))
     }
     return result
@@ -407,14 +403,11 @@ extension PresetDesign {
       scale(h, 0.5 * (1 + width)), scale(h, 0.5 * (1 - width)), scale(h, 0.5 * (1 - width)),
       scale(h, 0.5 * (1 + width)),
     ])
-    let label =
-      o["name"]
-      ?? ((speaker ?? "desktop")
-        + (eqURL.map { ", " + $0.deletingPathExtension().lastPathComponent } ?? ""))
+    let label = targetLabel(laptop ? "Laptop" : "Desktop")
     return try modes.flatMap { mode in
       try variants(
         k, mode: ListeningMode(mode), levels: levels(for: mode, chosen: requested),
-        words: ["Blend", "Speakers"], label: label, model: nil, reference: diagonal([1], [1]),
+        details: [], label: label, model: nil, reference: diagonal([1], [1]),
         device: [], rear: nil)
     }
   }

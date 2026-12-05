@@ -1,14 +1,14 @@
-# Blend
+# Swift Audio
 
 Blend is a Swift audio preset designer for Linux. Its Adwaita desktop app and command-line tool share one generator for self-contained EasyEffects output presets. Each JSON file contains its EQ, stereo, and dynamics settings. Import a preset directly into EasyEffects, or build one for your headphones or room. [Quick start](#quick-start-on-arch-linux-or-cachyos) · [Preset commands](#choosing-a-preset)
 
-Try **Combined Bass** for the finished AirPods Max 2 tuning. It brings together the firmer kick, deep thump, heavier punch and fuller bass body developed in the listening profiles, with the Galaxy S26+ vocals. [Download Combined Bass](<presets/Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (AirPods Max 2, Combined Bass).json>) · [What is combined](#combined-bass-for-airpods-max-2)
+Try **Combined Bass** for the finished AirPods Max 2 tuning. It brings together the firmer kick, deep thump, heavier punch and fuller bass body developed in the listening profiles, with the Galaxy S26+ vocals. [Download Combined Bass](<presets/AirPods Max 2 · Combined Bass.json>) · [What is combined](#combined-bass-for-airpods-max-2)
 
-**Combined Bass Tactile** adds a firmer kick pulse and a subtle lift to percussion and plucked-note attacks. [Download Tactile](<presets/Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (AirPods Max 2, Combined Bass Tactile).json>) · [Tactile settings](#combined-bass-tactile)
+**Tactile** adds a firmer kick pulse and a subtle lift to percussion and plucked-note attacks. [Download Tactile](<presets/AirPods Max 2 · Tactile.json>) · [Tactile settings](#tactile)
 
-Both tunings also have **Universal** versions for uncalibrated stereo headphones and IEMs. [Universal Combined Bass](<presets/Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (Universal, Combined Bass).json>) · [Universal Tactile](<presets/Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (Universal, Combined Bass Tactile).json>) · [Build the saved profiles](#universal-combined-bass-and-tactile)
+Both tunings also have **Universal** versions for uncalibrated stereo headphones and IEMs. [Universal Combined Bass](<presets/Universal · Combined Bass.json>) · [Universal Tactile](<presets/Universal · Tactile.json>) · [Build the saved profiles](#universal-combined-bass-and-tactile)
 
-In EasyEffects 8.2.9 or newer, open **Output → Presets** and import one of these presets for uncalibrated stereo outputs. [Universal Tight Kick with S26+ vocals](<presets/Blend Tight Kick Galaxy S26+ Vocals (Universal).json>) · [Atmos Binaural Tight Kick with S26+ vocals](<presets/Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (Universal).json>) · [Atmos](<presets/Blend Atmos (no correction).json>) · [Fidelity Surround](<presets/Blend Fidelity Surround (no correction).json>)
+In EasyEffects 8.2.9 or newer, open **Output → Presets** and import one of these presets for uncalibrated stereo outputs. [Universal Tight Kick with S26+ vocals](<presets/Universal · Tight Kick.json>) · [Atmos Binaural Tight Kick with S26+ vocals](<presets/Universal · Binaural Kick.json>) · [Atmos](<presets/Universal · Atmos.json>) · [Fidelity Surround](<presets/Universal · Fidelity Surround.json>)
 
 ### Tight Kick bass
 
@@ -18,7 +18,7 @@ Listen to a kick over a sustained synth bass. Ideally you can feel the weight of
 
 On a track with a centered lead vocal and wide guitars, listen for how easily you can follow the words when the guitars come in. Inspired by the Galaxy S26+ speaker response, Blend gives the center a gentle lift around 1.25 and 2.3 kHz and eases back around 4.2 kHz. The adjustment follows whatever the left and right channels have in common, so a centered snare gets some of that shaping too. [S26+ speaker measurements](https://www.notebookcheck.net/Will-the-Exynos-2600-save-the-unwanted-flagship-Samsung-Galaxy-S26-review.1272005.0.html#c15994743)
 
-For the vocals on their own, import **Blend Galaxy S26+ Vocals (Universal EQ)** into the EasyEffects **Output** presets. It uses three Mid-Side Equalizer bands and a 8.2 dB input trim. The full Universal Tight Kick preset includes the blended Atmos, Apple, Sonic, KEF, GSX, and DTS tonal curves. [Vocal-only EQ preset](<presets/Blend Galaxy S26+ Vocals (Universal EQ).json>) · [Voicing measurements](THIRD_PARTY.md#voicing-curves)
+For the vocals on their own, import **Universal · Galaxy Vocals** into the EasyEffects **Output** presets. It uses three Mid-Side Equalizer bands and an 8.2 dB input trim. The full Universal Tight Kick preset includes the blended Atmos, Apple, Sonic, KEF, GSX, and DTS tonal curves. [Vocal-only EQ preset](<presets/Universal · Galaxy Vocals.json>) · [Voicing measurements](THIRD_PARTY.md#voicing-curves)
 
 ### Spatial audio on headphones
 
@@ -39,8 +39,8 @@ Install the development libraries and audio plugins, then build Blend. The first
 
 ```bash
 sudo pacman -S --needed base-devel git curl pkgconf libadwaita gtksourceview5 easyeffects lsp-plugins-lv2 calf
-git clone https://github.com/novesce/blend.git
-cd blend
+git clone https://github.com/novesce/swift-audio.git
+cd swift-audio
 make build
 .build/release/blend-gui
 ```
@@ -60,10 +60,10 @@ export PATH="$HOME/.local/bin:$PATH"
 
 Add the PATH line to your shell startup file if your distribution doesn't already include that directory. New audio setups need PipeWire audio, a session manager such as WirePlumber, and the PulseAudio compatibility server for PulseAudio applications. [Arch PipeWire guide](https://wiki.archlinux.org/title/PipeWire)
 
-Start EasyEffects, open its **Output** presets and select **Blend Tight Kick Galaxy S26+ Vocals (Universal)**. To load it from a terminal while EasyEffects is running:
+Start EasyEffects, open its **Output** presets and select **Universal · Tight Kick**. To load it from a terminal while EasyEffects is running:
 
 ```bash
-easyeffects -l 'Blend Tight Kick Galaxy S26+ Vocals (Universal)'
+easyeffects -l 'Universal · Tight Kick'
 easyeffects -a output
 ```
 
@@ -92,15 +92,24 @@ The package builds from the GitHub repository. It includes the reference filters
 
 ## Choosing a preset
 
-These commands use the installed CLI. From a source checkout, use `.build/release/blend-audio` after running `make build`.
+Bundled presets use a device and a tuning name, such as **AirPods Max 2 · Tactile**. Run `blend-audio list` to see the available names. In the terminal you can also type a plain hyphen, as in `blend-audio apply "AirPods Max 2 - Tactile"`. These commands install a preset and load it for listening:
+
+```bash
+blend-audio install "AirPods Max 2 · Tactile"
+blend-audio apply "AirPods Max 2 · Tactile"
+```
+
+`install` and `apply` also accept the previous full names for bundled presets. Existing EasyEffects presets and device autoload rules can keep using their original names. To move a device to a short name, install that preset and select it in EasyEffects’ autoload settings.
+
+The commands below generate presets. From a source checkout, use `.build/release/blend-audio` after running `make build`.
 
 | Output or mix | Command |
 | --- | --- |
-| AirPods Max 2 with Tight Kick and Galaxy S26+ Vocals | `blend-audio --tight-kick --hp "AirPods Max 2"` |
-| Universal Combined Bass | `blend-audio --tight-kick --universal --bass-profile combined` |
-| Universal Combined Bass Tactile | `blend-audio --tight-kick --universal --bass-profile tactile` |
+| AirPods Max 2 · Tight Kick | `blend-audio --tight-kick --hp "AirPods Max 2"` |
+| Universal · Combined Bass | `blend-audio --tight-kick --universal --bass-profile combined` |
+| Universal · Tactile | `blend-audio --tight-kick --universal --bass-profile tactile` |
 | Original AirPods Max with Tight Kick and Galaxy S26+ Vocals | `blend-audio --tight-kick --galaxy-s26-plus` |
-| Atmos Binaural Tight Kick with Galaxy S26+ Vocals for other headphones | `blend-audio --tight-kick --universal --binaural` |
+| Universal · Binaural Kick | `blend-audio --tight-kick --universal --binaural` |
 | Atmos Binaural Tight Kick tuned for a measured headphone | `blend-audio --tight-kick --binaural --hp "Sennheiser HD 600"` |
 | Uncalibrated stereo headphones, IEMs, or unfamiliar output | `blend-audio --tight-kick --universal` |
 | Universal Tight Kick with a final limiter | `blend-audio --tight-kick --universal --limiter` |
@@ -114,7 +123,7 @@ These commands use the installed CLI. From a source checkout, use `.build/releas
 | Stereo Atmos-style tuning based on R32 measurements | `blend-audio --atmos` |
 | An existing binaural mix with independent ear channels | `blend-audio --binaural` |
 
-The AirPods Max 2 preset uses the project's saved AirPods Max calibration and S26+ vocal EQ. Add `--limiter` to the Max 2 command to generate a separate peak-limited preset. [Import the AirPods Max 2 preset](<presets/Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (AirPods Max 2).json>)
+The AirPods Max 2 preset uses the project's saved AirPods Max calibration and S26+ vocal EQ. Add `--limiter` to the Max 2 command to generate a separate peak-limited preset. [Import the AirPods Max 2 preset](<presets/AirPods Max 2 · Tight Kick.json>)
 
 ### Combined Bass for AirPods Max 2
 
@@ -128,39 +137,33 @@ The AirPods Max 2 preset uses the project's saved AirPods Max calibration and S2
 | Thick Bass | Body around 100–160 Hz and a small cut near 245 Hz to control warmth. |
 | Playback gain and peak control | The latest listening gain adjustment and a stereo-linked, 4× oversampled peak limiter. |
 
-Import the [Combined Bass JSON](<presets/Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (AirPods Max 2, Combined Bass).json>) into EasyEffects **Output → Presets**, then select it. The Arch package includes it in Community Presets.
+Import the [Combined Bass JSON](<presets/AirPods Max 2 · Combined Bass.json>) into EasyEffects **Output → Presets**, then select it. The Arch package includes it in Community Presets.
 
 The EQ uses the shared AirPods Max calibration. The gain was adjusted against unprocessed PipeWire playback on the development setup. Loudness matching was measured on particular passages, and the difference varies with the track and output setup. Strong bass peaks can engage the limiter and reduce the loudest hits.
 
-To install the exact Combined Bass settings from a clone into native EasyEffects:
+To load the saved AirPods Max 2 settings from the CLI:
 
 ```bash
-mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/easyeffects/output"
-cp "presets/Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (AirPods Max 2, Combined Bass).json" \
-    "${XDG_DATA_HOME:-$HOME/.local/share}/easyeffects/output/"
-easyeffects -l "Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (AirPods Max 2, Combined Bass)"
+blend-audio apply "AirPods Max 2 · Combined Bass"
 ```
 
 For Flatpak, import the JSON in the app or copy it into `~/.var/app/com.github.wwmm.easyeffects/data/easyeffects/output/`. Select a device association in EasyEffects to load it when the headphones reconnect. The `blend-audio --tight-kick --hp "AirPods Max 2"` command generates the base preset. Add `--bass-profile combined` or `--bass-profile tactile` to export the corresponding saved listening profile.
 
-### Combined Bass Tactile
+### Tactile
 
 This variation builds on Combined Bass with three broad EQ adjustments applied equally to the mid and side channels. A 1.1 dB bell at 105 Hz adds a little more kick impact, a 0.55 dB cut at 270 Hz eases low-mid thickness, and a 0.55 dB lift at 3.3 kHz emphasizes attack detail. Listen to plucked bass, snare hits and percussion. Vocal consonants can sound slightly crisper too.
 
-It uses Combined Bass's playback gain and stereo-linked peak limiter. Import the [Tactile JSON](<presets/Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (AirPods Max 2, Combined Bass Tactile).json>) in EasyEffects, or install it from a clone:
+It uses Combined Bass's playback gain and stereo-linked peak limiter. Import the [Tactile JSON](<presets/AirPods Max 2 · Tactile.json>) in EasyEffects, or load it from the CLI:
 
 ```bash
-mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/easyeffects/output"
-cp "presets/Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (AirPods Max 2, Combined Bass Tactile).json" \
-    "${XDG_DATA_HOME:-$HOME/.local/share}/easyeffects/output/"
-easyeffects -l "Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (AirPods Max 2, Combined Bass Tactile)"
+blend-audio apply "AirPods Max 2 · Tactile"
 ```
 
-**Atmos Binaural Tight Kick (Universal)** carries the Atmos Binaural tuning over to other stereo headphones and IEMs. During generation, Blend removes the measured AirPods correction from the saved reference, then applies Tight Kick alignment and the S26+ vocal EQ. The standalone preset uses EQ and a level meter. [Import the Universal Atmos Binaural preset](<presets/Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (Universal).json>)
+**Universal · Binaural Kick** carries the Atmos Binaural tuning over to other stereo headphones and IEMs. During generation, Blend removes the measured AirPods correction from the saved reference, then applies Tight Kick alignment and the S26+ vocal EQ. The standalone preset uses EQ and a level meter. [Import the Universal Atmos Binaural preset](<presets/Universal · Binaural Kick.json>)
 
-The original AirPods Max command writes **Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (AirPods Max)**. Running `--tight-kick` alone selects the earlier **Galaxy Mids Voice Focus Plus** variant. All spatial modes take stereo PCM input. Any Dolby Atmos object decoding or head tracking happens upstream.
+For first-generation AirPods Max, `--tight-kick --galaxy-s26-plus` applies the Galaxy S26+ vocal tuning. Running `--tight-kick` alone selects the earlier Galaxy midrange tuning. All spatial modes take stereo PCM input. Any Dolby Atmos object decoding or head tracking happens upstream.
 
-Universal Tight Kick uses only EQ and a level meter by default. Use `--limiter` to generate a separate preset with a final limiter, or `--no-limiter` to regenerate the earlier **(Universal, No Limiter)** preset by name.
+Universal Tight Kick uses only EQ and a level meter by default. Use `--limiter` to generate a separate preset with a final limiter, or `--no-limiter` to label a separate limiter-free variant.
 
 Run `blend-audio --help` for the full CLI. The Universal, AirPods and speaker Tight Kick presets work offline with the bundled data. Measured headphone and room modes fetch the ASH file index and relevant filters on first use, then cache them under `$XDG_CACHE_HOME/ashbuild` or `~/.cache/ashbuild`.
 
@@ -168,17 +171,17 @@ Run `blend-audio --help` for the full CLI. The Universal, AirPods and speaker Ti
 
 These versions carry the Combined Bass and Tactile controls to uncalibrated stereo headphones and IEMs. They use an additional shared EQ stage to remove the bundled AirPods correction, with its overall level referenced to 500–2000 Hz. The correction is limited to ±6 dB and tapered at the measurement's bandwidth edges. The same correction reaches both ears, preserving the center-versus-side vocal balance.
 
-Generate either profile offline from the clone:
+Generate either profile offline with the CLI:
 
 ```bash
 blend-audio --tight-kick --universal --bass-profile combined
 blend-audio --tight-kick --universal --bass-profile tactile
 ```
 
-Select **Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (Universal, Combined Bass Tactile)** in EasyEffects, or load it from a terminal:
+Select **Universal · Tactile** in EasyEffects, or load it from a terminal:
 
 ```bash
-easyeffects -l "Blend Atmos Binaural Tight Kick Galaxy S26+ Vocals (Universal, Combined Bass Tactile)"
+easyeffects -l "Universal · Tactile"
 ```
 
 Both profiles include the peak limiter and are available as standalone JSON imports and Arch Community Presets. `--compute cuda` uses CUDA for the Universal correction's offline filter design. `--level -2` lowers the saved listening level by 2 dB. The profiles use the saved 48 kHz design and native EQ during playback. Their bass impact and perceived loudness depend on the recording, headphone response and fit.

@@ -3,7 +3,7 @@ pkgver=r1
 pkgrel=1
 pkgdesc='Swift and Adwaita EasyEffects preset designer for headphones and speakers'
 arch=('x86_64')
-url='https://github.com/novesce/blend'
+url='https://github.com/novesce/swift-audio'
 license=('GPL-3.0-only' 'CC-BY-NC-SA-4.0' 'LicenseRef-MIT-KEMAR')
 depends=('swift-language' 'libadwaita>=1.5' 'gtksourceview5' 'git' 'curl'
          'pipewire-audio' 'easyeffects>=8.2.9' 'lsp-plugins-lv2' 'calf')
@@ -15,7 +15,7 @@ optdepends=(
     'libpulse: capture desktop playback for the live spectrogram'
     'ffmpeg: display or save the live spectrogram'
 )
-source=('blend::git+https://github.com/novesce/blend.git')
+source=('blend::git+https://github.com/novesce/swift-audio.git')
 sha256sums=('SKIP')
 
 pkgver() {
