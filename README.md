@@ -135,6 +135,8 @@ In Swift Audio’s **Presets** tab, select your collection and preset, then choo
 swift-audio export-android "AirPods Max 2 · Combined Bass" --out ~/Downloads/SwiftAudio
 swift-audio export-android "AirPods Max 2 · Tactile" --out ~/Downloads/SwiftAudio
 swift-audio export-android "Universal · Tactile" --out ~/Downloads/SwiftAudio
+swift-audio export-android "AirPods Max 2 · Tactile Spatial" --out ~/Downloads/SwiftAudio
+swift-audio export-android "Universal · Tactile Spatial" --out ~/Downloads/SwiftAudio
 swift-audio export-android "Universal · Galaxy Vocals" --out ~/Downloads/SwiftAudio
 ```
 
@@ -144,7 +146,9 @@ On Android, install and set up RootlessJamesDSP with its required Shizuku or ADB
 
 The exporter carries over the native IIR EQ bands, input and output gains, and separate mid/side processing used for bass and centered vocals. The script computes its filters at the Android stream’s sample rate. It disables JamesDSP’s additional bass boost, widening, reverb, and other effects so they do not add to the exported tuning.
 
-JamesDSP supplies a stereo-linked output limiter using the exported ceiling and release setting. Its peak response differs from EasyEffects’ oversampled lookahead limiter, so the final sound and loudness can differ when limiting is active. Presets without an enabled limiter receive a −1 dBFS sample-peak ceiling. Android exports currently support native IIR EQ, a compatible stereo-linked limiter, and level metering. Export reports an error for active effects it cannot preserve, including convolution, crossfeed, delay, compression, and loudness processing.
+Both **Tactile Spatial** exports embed the same stereo difference impulse response used on Linux. The Liveprog script applies it after the Tactile EQ and bass peak controller, using JamesDSP’s native FIR routine. Centered vocals and bass pass directly through the spatial stage. At 48 kHz the original coefficients are used. At other rates the script resamples them once at load time to preserve gain and timing. Each archive is self-contained.
+
+JamesDSP supplies a stereo-linked output limiter using the exported ceiling and release setting. Its peak response differs from EasyEffects’ oversampled lookahead limiter, so the final sound and loudness can differ when limiting is active. Presets without an enabled limiter receive a −1 dBFS sample-peak ceiling. The exporter supports native IIR EQ, Tactile bass peak control, the bundled spatial filter, a compatible stereo-linked limiter and level metering. It reports an error for active effects it cannot preserve, including other convolvers, crossfeed, delay and loudness processing.
 
 AirPods Max 2 · Tactile was loaded and listening-checked on a Samsung Android phone using YouTube Music and the same headphones used on Linux. Its exported script was also compared offline with the actual LSP mid/side EQ plugin at 44.1 and 48 kHz. The maximum magnitude-response difference across 20 Hz–20 kHz was under 0.03 dB before limiting, for both centered and side-only test signals. The script uses state-variable filters to retain low-frequency precision in JamesDSP’s floating-point script engine. These checks cover the EQ stage. Limiting, phone audio effects, playback volume, and app compatibility can affect the complete listening result.
 
@@ -198,7 +202,7 @@ Import the [Tactile JSON](<presets/AirPods Max 2 · Tactile.json>) in EasyEffect
 swift-audio apply "AirPods Max 2 · Tactile"
 ```
 
-**Tactile Spatial** adds a short stereo convolver before the final limiter on Linux. It applies measured ear-to-ear timing to panned sounds while the added filter cancels for a centered input. Both versions retain Tactile's EQ, playback gain and dynamics settings. Use it with ordinary stereo headphone playback and compare it with Tactile on the same track. If the source already renders binaural audio, use Tactile to preserve those cues.
+**Tactile Spatial** adds a short stereo filter before the final limiter. It applies measured ear-to-ear timing to panned sounds while the added filter cancels for a centered input. Both versions retain Tactile's EQ, playback gain and dynamics settings. Use it with ordinary stereo headphone playback and compare it with Tactile on the same track. If the source already renders binaural audio, use Tactile to preserve those cues.
 
 ```bash
 swift-audio apply "AirPods Max 2 · Tactile Spatial"

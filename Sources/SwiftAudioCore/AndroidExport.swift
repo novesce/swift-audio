@@ -4,7 +4,7 @@ import CoreFoundation
 
 /// RootlessJamesDSP v3 presets contain Android SharedPreferences XML and an embedded EEL script.
 public enum SwiftAudioAndroidExport {
-  /// Preserve EQ routing and supported bass dynamics. Reject other active effects before writing.
+  /// Preserve supported EQ, dynamics and spatial routing. Reject other active effects before writing.
   public static func archive(_ preset: SwiftAudioPreset) throws -> Data {
     try archive(Data(contentsOf: preset.url), named: preset.name)
   }
@@ -20,6 +20,7 @@ public enum SwiftAudioAndroidExport {
     var ceiling = -1.0
     var release = 35.0
     var foundLimiter = false
+    var foundSpatial = false
     for (index, key) in order.enumerated() {
       let config = output[key] as! [String: Any]
       if config["bypass"] as? Bool == true { continue }
@@ -75,6 +76,20 @@ public enum SwiftAudioAndroidExport {
         let script = control.eel("bass\(index)", memory: 32768 + index * 4096)
         initialization.append(script.initialization)
         processing.append(script.processing)
+      case "convolver":
+        guard !foundLimiter, !foundSpatial,
+          config["kernel-name"] as? String == AndroidSpatial.kernelName,
+          config["autogain"] as? Bool == false,
+          try number(config, "ir-width") == 100,
+          try number(config, "input-gain", default: 0) == 0,
+          try number(config, "output-gain", default: 0) == 0,
+          try number(config, "dry") == 0,
+          try number(config, "wet") == 0
+        else { throw unsupported("this convolver configuration") }
+        let spatial = try AndroidSpatial()
+        initialization.append(spatial.initialization)
+        processing.append(spatial.processing)
+        foundSpatial = true
       case "limiter":
         guard !foundLimiter,
           try number(config, "stereo-link", default: 100) == 100,
@@ -101,7 +116,7 @@ public enum SwiftAudioAndroidExport {
     let scriptName = "SwiftAudio-" + UUID().uuidString + ".eel"
     let script = """
       desc: Swift Audio · \(name)
-      //tags: equalizer dynamics stereo
+      //tags: equalizer dynamics stereo\(foundSpatial ? " spatial" : "")
       // Exported from the EasyEffects chain. JamesDSP supplies its own output limiter.
       // SPDX-License-Identifier: GPL-3.0-only
 
@@ -151,7 +166,7 @@ public enum SwiftAudioAndroidExport {
   }
 
   private static func unsupported(_ detail: String) -> SwiftAudioError {
-    SwiftAudioError("Android export cannot preserve \(detail). Choose Combined Bass, Tactile, Tight Kick or Galaxy Vocals with native IIR EQ and a stereo-linked limiter.")
+    SwiftAudioError("Android export cannot preserve \(detail). Choose a supported preset such as Tactile, Tactile Spatial, Combined Bass, Tight Kick or Galaxy Vocals.")
   }
 
   private static func number(_ config: [String: Any], _ key: String, default fallback: Double? = nil) throws -> Double {

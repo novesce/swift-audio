@@ -33,7 +33,7 @@ private func run(_ args: [String]) throws {
     let url = folder.appendingPathComponent(item.name + ".tar")
     try SwiftAudioAndroidExport.write(item, to: url)
     print(url.path)
-    print("Import this file in RootlessJamesDSP’s Presets menu. EQ and mid/side routing are preserved; Android uses JamesDSP’s limiter.")
+    print("Import this file in RootlessJamesDSP’s Presets menu. The archive includes the generated DSP, and JamesDSP handles output limiting.")
   case "install", "apply":
     guard args.count >= 2 else { throw SwiftAudioError("Supply a preset name or a JSON file.") }
     let item = try locate(args[1])

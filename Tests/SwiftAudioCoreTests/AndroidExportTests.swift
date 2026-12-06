@@ -21,8 +21,9 @@ final class AndroidExportTests: XCTestCase {
   }
 
   func testImportablePresetsRetainMidSideBassVocalsAndLimiter() throws {
-    for name in ["AirPods Max 2 · Combined Bass", "AirPods Max 2 · Tactile",
-                 "Universal · Combined Bass", "Universal · Tactile", "Universal · Galaxy Vocals"] {
+    for name in ["AirPods Max 2 · Combined Bass", "AirPods Max 2 · Tactile", "AirPods Max 2 · Tactile Spatial",
+                 "Universal · Combined Bass", "Universal · Tactile", "Universal · Tactile Spatial",
+                 "Universal · Galaxy Vocals"] {
       let preset = try SwiftAudioLibrary.bundledPreset(named: name)
       let url = temporary.appendingPathComponent(name + ".tar")
       try SwiftAudioAndroidExport.write(preset, to: url)
@@ -44,6 +45,22 @@ final class AndroidExportTests: XCTestCase {
         XCTAssertTrue(try entry("dsp_output_control.xml", in: url).contains("name=\"limiter_release\" value=\"10.0\""))
       } else {
         XCTAssertFalse(script.contains("_env ="))
+      }
+      if name.hasSuffix(" · Tactile Spatial") {
+        let root = try SwiftAudioLibrary.resourceRoot()
+        let kernel = root.appendingPathComponent("data/irs/\(AndroidSpatial.kernelName).irs")
+        let taps = try XCTUnwrap(SwiftAudioDSP.readWAV(kernel).channels.first)
+        let encoded = taps.map { abs($0) >= Double(Float.leastNormalMagnitude) ? String(Float($0)) : "0" }
+          .joined(separator: ",")
+        XCTAssertTrue(script.contains("importFLTFromStr(\"\(encoded)\", spatial_original)"))
+        let bass = try XCTUnwrap(script.range(of: "_filter(", options: .backwards))
+        let spatial = try XCTUnwrap(script.range(of: "spatial_delta = FIRProcess"))
+        let trim = try XCTUnwrap(script.range(of: "spl0 *=", options: .backwards))
+        XCTAssertLessThan(bass.lowerBound, spatial.lowerBound)
+        XCTAssertLessThan(spatial.lowerBound, trim.lowerBound)
+        XCTAssertTrue(try entry("dsp_convolver.xml", in: url).contains("value=\"false\""))
+      } else {
+        XCTAssertFalse(script.contains("FIRProcess"))
       }
       let output = try XCTUnwrap((JSONSerialization.jsonObject(with: Data(contentsOf: preset.url)) as? [String: Any])?["output"] as? [String: Any])
       let order = try XCTUnwrap(output["plugins_order"] as? [String])
@@ -124,6 +141,27 @@ final class AndroidExportTests: XCTestCase {
     XCTAssertThrowsError(try SwiftAudioAndroidExport.write(SwiftAudioPreset(name: "Unsupported", url: input), to: output))
     XCTAssertEqual(try Data(contentsOf: output), original)
     XCTAssertThrowsError(try SwiftAudioAndroidExport.archive(data, named: "../escape"))
+  }
+
+  func testSpatialExportRejectsDifferentKernelsAndConvolverControls() throws {
+    let preset = try SwiftAudioLibrary.bundledPreset(named: "AirPods Max 2 · Tactile Spatial")
+    let data = try Data(contentsOf: preset.url)
+    let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    let output = try XCTUnwrap(json["output"] as? [String: Any])
+    let convolver = try XCTUnwrap(output["convolver#0"] as? [String: Any])
+    for (key, value) in [("kernel-name", "../Unknown" as Any), ("ir-width", 75 as Any),
+                         ("wet", -6 as Any), ("dry", false as Any), ("autogain", true as Any)] {
+      var modified = output
+      var controls = convolver
+      controls[key] = value
+      modified["convolver#0"] = controls
+      XCTAssertThrowsError(try SwiftAudioAndroidExport.archive(
+        JSONSerialization.data(withJSONObject: ["output": modified]), named: preset.name), key)
+    }
+    var modified = output
+    modified["plugins_order"] = ["midside_equalizer#0", "limiter#0", "convolver#0"]
+    XCTAssertThrowsError(try SwiftAudioAndroidExport.archive(
+      JSONSerialization.data(withJSONObject: ["output": modified]), named: preset.name))
   }
 
   func testMalformedAndReorderedEffectsAreRejected() throws {
