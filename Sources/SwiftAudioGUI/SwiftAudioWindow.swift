@@ -165,6 +165,8 @@ final class SwiftAudioWindow {
         }
         if displayName(selected).hasSuffix(" · Tactile"), bundledURLs.contains(selected.url.standardizedFileURL) {
             detail.text = "Layered bass and 105 Hz kick attack, with clearer vocals, restored treble detail and separate bass peak control."
+        } else if displayName(selected).hasSuffix(" · Tactile Spatial"), bundledURLs.contains(selected.url.standardizedFileURL) {
+            detail.text = "Tactile with measured timing cues for panned sounds. Best suited to stereo music on headphones."
         } else if displayName(selected).hasSuffix(" · Combined Bass"), bundledURLs.contains(selected.url.standardizedFileURL) {
             detail.text = "Tight Kick with extra weight around 72 Hz, body around 125 Hz and a low-mid cut."
         } else {

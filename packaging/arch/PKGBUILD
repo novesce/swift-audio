@@ -40,4 +40,5 @@ package() {
     cd "$srcdir/swift-audio"
     make install PREFIX=/usr DESTDIR="$pkgdir"
     install -Dm644 -t "$pkgdir/usr/share/easyeffects/output/swift-audio" presets/*.json
+    install -Dm644 -t "$pkgdir/usr/share/easyeffects/irs/swift-audio" data/irs/*.irs
 }

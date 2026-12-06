@@ -198,6 +198,15 @@ Import the [Tactile JSON](<presets/AirPods Max 2 · Tactile.json>) in EasyEffect
 swift-audio apply "AirPods Max 2 · Tactile"
 ```
 
+**Tactile Spatial** adds a short stereo convolver before the final limiter on Linux. It applies measured ear-to-ear timing to panned sounds while the added filter cancels for a centered input. Both versions retain Tactile's EQ, playback gain and dynamics settings. Use it with ordinary stereo headphone playback and compare it with Tactile on the same track. If the source already renders binaural audio, use Tactile to preserve those cues.
+
+```bash
+swift-audio apply "AirPods Max 2 · Tactile Spatial"
+swift-audio apply "Universal · Tactile Spatial"
+```
+
+The CLI and GUI install the required impulse response automatically. For a manual EasyEffects import, import [the impulse response](<data/irs/Swift Audio Tactile Spatial.irs>) in the Convolver along with the JSON preset. A CUDA search tested 6,480 filters against KEMAR measurements and EasyEffects kernel resampling at six rates. The selected filter changes the measured stereo difference by less than 0.06 dB from 20–160 Hz, with its strongest cross-ear tap about 0.58 ms after the direct signal at 48 kHz. The cue is intentionally subtle and depends on the stereo mix. EasyEffects runs the short convolution on the CPU. The preset uses fixed stereo cues and has no room tail or head tracking.
+
 **Universal · Binaural Kick** carries the Atmos Binaural tuning over to other stereo headphones and IEMs. During generation, Swift Audio removes the measured AirPods correction from the saved reference, then applies Tight Kick alignment and the S26+ vocal EQ. The standalone preset uses EQ and a level meter. [Import the Universal Atmos Binaural preset](<presets/Universal · Binaural Kick.json>)
 
 For first-generation AirPods Max, `--tight-kick --galaxy-s26-plus` applies the Galaxy S26+ vocal tuning. Running `--tight-kick` alone selects the earlier Galaxy midrange tuning. All spatial modes take stereo PCM input. Any Dolby Atmos object decoding or head tracking happens upstream.

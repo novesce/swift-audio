@@ -34,13 +34,60 @@ final class LibraryTests: XCTestCase {
   func testLegacyAndShortNamesLoadTheSamePreset() throws {
     let aliases = try SwiftAudioLibrary.presetAliases()
     let catalog = try SwiftAudioLibrary.catalog()
-    XCTAssertEqual(Set(aliases.values), Set(catalog.map(\.name)))
+    XCTAssertTrue(Set(aliases.values).isSubset(of: Set(catalog.map(\.name))))
     XCTAssertEqual(aliases.count, Set(aliases.values).count)
     for (old, new) in aliases {
       let preset = try SwiftAudioLibrary.bundledPreset(named: new)
       XCTAssertEqual(try SwiftAudioLibrary.bundledPreset(named: old), preset)
       XCTAssertEqual(try SwiftAudioLibrary.bundledPreset(named: new.replacingOccurrences(of: " · ", with: " - ")), preset)
       XCTAssertEqual(preset.url.deletingPathExtension().lastPathComponent, new)
+    }
+  }
+
+  func testTactileSpatialPreservesTheTactileChainAndInstallsItsImpulse() throws {
+    let root = try SwiftAudioLibrary.resourceRoot()
+    let kernel = "Swift Audio Tactile Spatial"
+    let source = root.appendingPathComponent("data/irs/\(kernel).irs")
+    let impulse = try SwiftAudioDSP.readWAV(source)
+    XCTAssertEqual(impulse.rate, 48000)
+    XCTAssertEqual(impulse.channels.count, 4)
+    let paths = try XCTUnwrap(impulse.channels.first)
+    XCTAssertEqual(paths, impulse.channels[3])
+    XCTAssertEqual(paths.map(-), impulse.channels[1])
+    XCTAssertEqual(paths.map(-), impulse.channels[2])
+    XCTAssertLessThan(abs(paths.reduce(0, +)), 1e-6)
+    let peak = try XCTUnwrap(paths.indices.max { abs(paths[$0]) < abs(paths[$1]) })
+    XCTAssertGreaterThan(peak, 8)
+    XCTAssertLessThan(peak, 48)
+    XCTAssertGreaterThan(abs(paths[peak]), 0.002)
+    for hz in stride(from: 20.0, through: 160, by: 2) {
+      let response = paths.enumerated().reduce(FFTValue(1)) { sum, item in
+        sum + FFTValue(2 * item.element) * SwiftAudioDSP.oscillator(hz * Double(item.offset), impulse.rate)
+      }
+      XCTAssertLessThan(abs(20 * log10(response.magnitude)), 0.02)
+    }
+    for device in ["AirPods Max 2", "Universal"] {
+      let base = try SwiftAudioLibrary.bundledPreset(named: "\(device) · Tactile")
+      let preset = try SwiftAudioLibrary.bundledPreset(named: "\(device) · Tactile Spatial")
+      let installed = try SwiftAudioLibrary.install(preset, to: temporary)
+      let installedImpulse = temporary.appendingPathComponent("irs/\(kernel).irs")
+      XCTAssertEqual(try Data(contentsOf: source), try Data(contentsOf: installedImpulse))
+      func output(_ file: URL) throws -> [String: Any] {
+        let doc = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        return try XCTUnwrap(doc["output"] as? [String: Any])
+      }
+      var spatial = try output(installed)
+      let effects = try XCTUnwrap(spatial["plugins_order"] as? [String])
+      let convolver = try XCTUnwrap(effects.firstIndex(of: "convolver#0"))
+      XCTAssertEqual(effects.dropFirst(convolver + 1).first, "limiter#0")
+      let config = try XCTUnwrap(spatial.removeValue(forKey: "convolver#0") as? [String: Any])
+      XCTAssertEqual(config["kernel-name"] as? String, kernel)
+      XCTAssertEqual(config["autogain"] as? Bool, false)
+      XCTAssertEqual(config["dry"] as? Double, 0)
+      XCTAssertEqual(config["wet"] as? Double, 0)
+      XCTAssertEqual(config["ir-width"] as? Int, 100)
+      spatial["plugins_order"] = effects.filter { $0 != "convolver#0" }
+      XCTAssertEqual(spatial as NSDictionary, try output(base.url) as NSDictionary)
     }
   }
 

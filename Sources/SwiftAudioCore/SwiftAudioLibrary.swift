@@ -161,6 +161,10 @@ public enum SwiftAudioLibrary {
   }
 
   public static func validPreset(_ data: Data) throws {
+    _ = try presetOutput(data)
+  }
+
+  private static func presetOutput(_ data: Data) throws -> [String: Any] {
     guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
       let output = json["output"] as? [String: Any],
       let order = output["plugins_order"] as? [String],
@@ -169,6 +173,7 @@ public enum SwiftAudioLibrary {
       throw SwiftAudioError(
         "The file must contain an EasyEffects output preset with a valid plugins_order.")
     }
+    return output
   }
 
   public static var defaultDirectory: URL {
@@ -190,12 +195,34 @@ public enum SwiftAudioLibrary {
   public static func write(_ data: Data, named name: String, to directory: URL? = nil) throws -> URL
   {
     try checkedName(name)
-    try validPreset(data)
-    let output = (directory ?? defaultDirectory).appendingPathComponent("output", isDirectory: true)
+    let settings = try presetOutput(data)
+    let library = directory ?? defaultDirectory
+    try installBundledImpulses(for: settings, in: library)
+    let output = library.appendingPathComponent("output", isDirectory: true)
     try fm.createDirectory(at: output, withIntermediateDirectories: true)
     let url = output.appendingPathComponent(name + ".json")
     try data.write(to: url, options: .atomic)
     return url
+  }
+
+  private static func installBundledImpulses(for output: [String: Any], in library: URL) throws {
+    let effects = output["plugins_order"] as? [String] ?? []
+    let convolvers = effects.filter { $0.hasPrefix("convolver#") }
+    guard !convolvers.isEmpty, let resources = try? resourceRoot() else { return }
+    for effect in convolvers {
+      guard let config = output[effect] as? [String: Any], config["bypass"] as? Bool != true,
+        let kernel = config["kernel-name"] as? String, (try? checkedName(kernel)) != nil else { continue }
+      let filename = kernel + ".irs"
+      let source = resources.appendingPathComponent("data/irs").appendingPathComponent(filename)
+      // Presets imported from elsewhere can refer to a kernel already in EasyEffects.
+      guard fm.fileExists(atPath: source.path) else { continue }
+      let folder = library.appendingPathComponent("irs", isDirectory: true)
+      let impulse = try Data(contentsOf: source)
+      let destination = folder.appendingPathComponent(filename)
+      if (try? Data(contentsOf: destination)) == impulse { continue }
+      try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+      try impulse.write(to: destination, options: .atomic)
+    }
   }
 
   @discardableResult
