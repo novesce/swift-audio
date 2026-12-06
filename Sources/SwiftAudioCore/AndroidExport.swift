@@ -4,12 +4,18 @@ import CoreFoundation
 
 /// RootlessJamesDSP v3 presets contain Android SharedPreferences XML and an embedded EEL script.
 public enum SwiftAudioAndroidExport {
+  public static let samsungKickName = "Tactile Spatial · Samsung Kick"
+
   /// Preserve supported EQ, dynamics and spatial routing. Reject other active effects before writing.
   public static func archive(_ preset: SwiftAudioPreset) throws -> Data {
     try archive(Data(contentsOf: preset.url), named: preset.name)
   }
 
   public static func archive(_ data: Data, named name: String) throws -> Data {
+    try archive(data, named: name, samsungKick: false)
+  }
+
+  private static func archive(_ data: Data, named name: String, samsungKick: Bool) throws -> Data {
     try SwiftAudioLibrary.checkedName(name)
     try SwiftAudioLibrary.validPreset(data)
     let document = try JSONSerialization.jsonObject(with: data) as! [String: Any]
@@ -111,6 +117,14 @@ public enum SwiftAudioAndroidExport {
     }
 
     guard !initialization.isEmpty else { throw unsupported("a preset without active native EQ") }
+    if samsungKick {
+      guard foundSpatial, foundLimiter else {
+        throw unsupported("Samsung Kick without the Tactile Spatial filter and limiter")
+      }
+      initialization.append(SamsungKickLimiter.initialization)
+      processing.append(SamsungKickLimiter.processing)
+      release = 1.5
+    }
     // The importer only updates slider parameters when a script filename already exists.
     // A new filename makes repeated imports replace the complete generated filter.
     let scriptName = "SwiftAudio-" + UUID().uuidString + ".eel"
@@ -159,7 +173,17 @@ public enum SwiftAudioAndroidExport {
 
   /// Atomically save one importable .tar file. Existing files survive failed conversion.
   @discardableResult public static func write(_ preset: SwiftAudioPreset, to url: URL) throws -> URL {
-    let data = try archive(preset)
+    try writeArchive(archive(preset), to: url)
+  }
+
+  /// Export the Samsung listening profile from the AirPods Max 2 Tactile Spatial tuning.
+  @discardableResult public static func writeSamsungKick(to url: URL) throws -> URL {
+    let base = try SwiftAudioLibrary.bundledPreset(named: "AirPods Max 2 · Tactile Spatial")
+    let data = try archive(Data(contentsOf: base.url), named: samsungKickName, samsungKick: true)
+    return try writeArchive(data, to: url)
+  }
+
+  private static func writeArchive(_ data: Data, to url: URL) throws -> URL {
     try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     try data.write(to: url, options: .atomic)
     return url

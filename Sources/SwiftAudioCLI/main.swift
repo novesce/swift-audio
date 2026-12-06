@@ -28,10 +28,15 @@ private func run(_ args: [String]) throws {
     guard options.flags.isEmpty, Set(options.values.keys).isSubset(of: ["out"]) else {
       throw SwiftAudioError("Usage: swift-audio export-android NAME [--out DIR]")
     }
-    let item = try locate(args[1])
     let folder = destination(options) ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-    let url = folder.appendingPathComponent(item.name + ".tar")
-    try SwiftAudioAndroidExport.write(item, to: url)
+    let name = args[1].replacingOccurrences(of: " - ", with: " · ")
+    let url: URL
+    if name == SwiftAudioAndroidExport.samsungKickName {
+      url = try SwiftAudioAndroidExport.writeSamsungKick(to: folder.appendingPathComponent(name + ".tar"))
+    } else {
+      let item = try locate(args[1])
+      url = try SwiftAudioAndroidExport.write(item, to: folder.appendingPathComponent(item.name + ".tar"))
+    }
     print(url.path)
     print("Import this file in RootlessJamesDSP’s Presets menu. The archive includes the generated DSP, and JamesDSP handles output limiting.")
   case "install", "apply":

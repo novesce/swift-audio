@@ -117,6 +117,7 @@ public enum SwiftAudioArguments {
     Examples
       swift-audio apply "AirPods Max 2 · Tactile"
       swift-audio export-android "AirPods Max 2 · Combined Bass" --out ~/Downloads
+      swift-audio export-android "Tactile Spatial · Samsung Kick" --out ~/Downloads
       swift-audio export-android "Universal · Galaxy Vocals" --out ~/Downloads
       swift-audio --tight-kick --hp "AirPods Max 2" --bass-profile tactile
       swift-audio --tight-kick --universal --bass-profile combined

@@ -137,6 +137,7 @@ swift-audio export-android "AirPods Max 2 · Tactile" --out ~/Downloads/SwiftAud
 swift-audio export-android "Universal · Tactile" --out ~/Downloads/SwiftAudio
 swift-audio export-android "AirPods Max 2 · Tactile Spatial" --out ~/Downloads/SwiftAudio
 swift-audio export-android "Universal · Tactile Spatial" --out ~/Downloads/SwiftAudio
+swift-audio export-android "Tactile Spatial · Samsung Kick" --out ~/Downloads/SwiftAudio
 swift-audio export-android "Universal · Galaxy Vocals" --out ~/Downloads/SwiftAudio
 ```
 
@@ -147,6 +148,8 @@ On Android, install and set up RootlessJamesDSP with its required Shizuku or ADB
 The exporter carries over the native IIR EQ bands, input and output gains, and separate mid/side processing used for bass and centered vocals. The script computes its filters at the Android stream’s sample rate. It disables JamesDSP’s additional bass boost, widening, reverb, and other effects so they do not add to the exported tuning.
 
 Both **Tactile Spatial** exports embed the same stereo difference impulse response used on Linux. The Liveprog script applies it after the Tactile EQ and bass peak controller, using JamesDSP’s native FIR routine. Centered vocals and bass pass directly through the spatial stage. At 48 kHz the original coefficients are used. At other rates the script resamples them once at load time to preserve gain and timing. Each archive is self-contained.
+
+**Tactile Spatial · Samsung Kick** is an Android export based on AirPods Max 2 · Tactile Spatial. A short stereo-linked gain window uses 2 ms of lookahead at 48 kHz to bring kick transients closer to the Linux preset. The bass EQ, Galaxy vocal tuning and spatial filter carry over from the base preset. JamesDSP keeps a −1.5 dBFS safety ceiling with a 1.5 ms release. Set the headphone volume on the phone as usual.
 
 JamesDSP supplies a stereo-linked output limiter using the exported ceiling and release setting. Its peak response differs from EasyEffects’ oversampled lookahead limiter, so the final sound and loudness can differ when limiting is active. Presets without an enabled limiter receive a −1 dBFS sample-peak ceiling. The exporter supports native IIR EQ, Tactile bass peak control, the bundled spatial filter, a compatible stereo-linked limiter and level metering. It reports an error for active effects it cannot preserve, including other convolvers, crossfeed, delay and loudness processing.
 

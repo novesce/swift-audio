@@ -102,6 +102,29 @@ final class AndroidExportTests: XCTestCase {
     XCTAssertTrue(first.contains(".eel</string>"))
   }
 
+  func testSamsungKickRetainsAirPodsSpatialChainAndChangesPeakHandling() throws {
+    let base = try SwiftAudioLibrary.bundledPreset(named: "AirPods Max 2 · Tactile Spatial")
+    let original = temporary.appendingPathComponent("original.tar")
+    let samsung = temporary.appendingPathComponent("samsung.tar")
+    try SwiftAudioAndroidExport.write(base, to: original)
+    try SwiftAudioAndroidExport.writeSamsungKick(to: samsung)
+    let standardScript = try entry("liveprog", in: original)
+    let samsungScript = try entry("liveprog", in: samsung)
+    let standardStages = try XCTUnwrap(standardScript.components(separatedBy: "@sample\n").last)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    let samsungStages = try XCTUnwrap(samsungScript.components(separatedBy: "@sample\n").last)
+    XCTAssertTrue(samsungScript.hasPrefix("desc: Swift Audio · Tactile Spatial · Samsung Kick\n"))
+    XCTAssertTrue(samsungStages.hasPrefix(standardStages + "\n"))
+    XCTAssertTrue(samsungStages.contains("kick_read = (kick_pos - kick_latency) & kick_mask;"))
+    XCTAssertFalse(standardScript.contains("kick_latency"))
+    let standardOutput = try entry("dsp_output_control.xml", in: original)
+    let samsungOutput = try entry("dsp_output_control.xml", in: samsung)
+    XCTAssertTrue(standardOutput.contains("name=\"limiter_release\" value=\"10.0\""))
+    XCTAssertEqual(samsungOutput, standardOutput.replacingOccurrences(
+      of: "name=\"limiter_release\" value=\"10.0\"", with: "name=\"limiter_release\" value=\"1.5\""))
+    XCTAssertEqual(try entry("metadata", in: original), try entry("metadata", in: samsung))
+  }
+
   func testBassControlRejectsUnsupportedRoutingAndDynamics() throws {
     let preset = try SwiftAudioLibrary.bundledPreset(named: "AirPods Max 2 · Tactile")
     let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: preset.url)) as? [String: Any])
