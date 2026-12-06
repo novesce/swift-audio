@@ -35,6 +35,30 @@ enum SystemTool {
     }
     return result
   }
+
+  /// Run a command that normally returns at once. Returns false when it is still running after
+  /// `seconds`; the process is then left running on its own.
+  static func finishes(_ name: String, _ arguments: [String], within seconds: Double) throws -> Bool {
+    guard let executable = location(name) else {
+      throw SwiftAudioError("Install \(name) to use this command.")
+    }
+    let process = Process()
+    process.executableURL = executable
+    process.arguments = arguments
+    process.standardInput = FileHandle.nullDevice
+    process.standardOutput = FileHandle.nullDevice
+    process.standardError = FileHandle.nullDevice
+    try process.run()
+    let deadline = Date().addingTimeInterval(seconds)
+    while process.isRunning {
+      if Date() >= deadline { return false }
+      Thread.sleep(forTimeInterval: 0.1)
+    }
+    guard process.terminationStatus == 0 else {
+      throw SwiftAudioError("\(name) failed with exit status \(process.terminationStatus).")
+    }
+    return true
+  }
 }
 
 public struct SwiftAudioPreset: Sendable, Hashable {
@@ -184,10 +208,18 @@ public enum SwiftAudioLibrary {
     try install(preset)
     let flatpak = fm.homeDirectoryForCurrentUser.appendingPathComponent(
       ".var/app/com.github.wwmm.easyeffects/data/easyeffects")
-    if defaultDirectory.standardizedFileURL == flatpak.standardizedFileURL {
-      try SystemTool.run("flatpak", ["run", "com.github.wwmm.easyeffects", "-l", preset.name])
-    } else {
-      try SystemTool.run("easyeffects", ["-l", preset.name])
+    let command: (String, [String]) =
+      defaultDirectory.standardizedFileURL == flatpak.standardizedFileURL
+      ? ("flatpak", ["run", "com.github.wwmm.easyeffects", "-l", preset.name])
+      : ("easyeffects", ["-l", preset.name])
+    // With EasyEffects already running, the request is handed over and the command returns.
+    // Otherwise the command becomes EasyEffects itself and keeps running, so stop waiting,
+    // leave it open and repeat the request once it is ready to receive it.
+    if try SystemTool.finishes(command.0, command.1, within: 3) { return }
+    for _ in 0..<5 {
+      Thread.sleep(forTimeInterval: 1)
+      if try SystemTool.finishes(command.0, command.1, within: 3) { return }
     }
+    throw SwiftAudioError("EasyEffects started but did not confirm the preset. Select it in EasyEffects.")
   }
 }
