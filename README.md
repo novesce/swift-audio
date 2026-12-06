@@ -127,6 +127,31 @@ The commands below generate presets. From a source checkout, use `.build/release
 
 The AirPods Max 2 preset uses the project's saved AirPods Max calibration and S26+ vocal EQ. Add `--limiter` to the Max 2 command to generate a separate peak-limited preset. [Import the AirPods Max 2 preset](<presets/AirPods Max 2 · Tight Kick.json>)
 
+### Android export for RootlessJamesDSP
+
+In Swift Audio’s **Presets** tab, select your collection and preset, then choose **Export Android…**. Save the `.tar` file and transfer it to your phone. You can also export from the CLI:
+
+```bash
+swift-audio export-android "AirPods Max 2 · Combined Bass" --out ~/Downloads/SwiftAudio
+swift-audio export-android "AirPods Max 2 · Tactile" --out ~/Downloads/SwiftAudio
+swift-audio export-android "Universal · Tactile" --out ~/Downloads/SwiftAudio
+swift-audio export-android "Universal · Galaxy Vocals" --out ~/Downloads/SwiftAudio
+```
+
+**Combined Bass already includes the Galaxy vocal tuning.** Choose its AirPods Max 2 version when using those headphones. **Universal · Galaxy Vocals** exports the lighter vocal adjustment on its own. **Universal · Combined Bass** and **Tactile** can also be exported. To export a customized or newly generated preset, pass its EasyEffects JSON path in place of the preset name.
+
+On Android, install and set up RootlessJamesDSP with its required Shizuku or ADB permissions. Open its **Presets** menu, import the `.tar` file, and load that preset. The archive includes the generated Liveprog script and enables it automatically. Import the complete archive to install the EQ and its output settings together. Loading it replaces the previous JamesDSP effect settings. [RootlessJamesDSP installation and app compatibility](https://github.com/timschneeb/RootlessJamesDSP#readme)
+
+The exporter carries over the native IIR EQ bands, input and output gains, and separate mid/side processing used for bass and centered vocals. The script computes its filters at the Android stream’s sample rate. It disables JamesDSP’s additional bass boost, widening, reverb, and other effects so they do not add to the exported tuning.
+
+JamesDSP supplies a stereo-linked output limiter using the exported ceiling and release setting. Its peak response differs from EasyEffects’ oversampled lookahead limiter, so the final sound and loudness can differ when limiting is active. Presets without an enabled limiter receive a −1 dBFS sample-peak ceiling. Android exports currently support native IIR EQ, a compatible stereo-linked limiter, and level metering. Export reports an error for active effects it cannot preserve, including convolution, crossfeed, delay, compression, and loudness processing.
+
+AirPods Max 2 · Tactile was loaded and listening-checked on a Samsung Android phone using YouTube Music and the same headphones used on Linux. Its exported script was also compared offline with the actual LSP mid/side EQ plugin at 44.1 and 48 kHz. The maximum magnitude-response difference across 20 Hz–20 kHz was under 0.03 dB before limiting, for both centered and side-only test signals. The script uses state-variable filters to retain low-frequency precision in JamesDSP’s floating-point script engine. These checks cover the EQ stage. Limiting, phone audio effects, playback volume, and app compatibility can affect the complete listening result.
+
+RootlessJamesDSP adds audio latency and can only process apps that permit internal audio capture. Its project lists standard Spotify as unsupported without modifying that app. [RootlessJamesDSP limitations](https://github.com/timschneeb/RootlessJamesDSP#limitations)
+
+The archive uses RootlessJamesDSP’s version 3 preset format, with SharedPreferences XML and an embedded `liveprog` entry. The exporter generates a fresh script filename on every export so importing an updated tuning installs the full updated script. [Upstream preset importer](https://github.com/timschneeb/RootlessJamesDSP/blob/adf8180cbb62b7dc9c84387f425b07c98ec1d3a0/app/src/main/java/me/timschneeberger/rootlessjamesdsp/model/preset/Preset.kt)
+
 ### Combined Bass for AirPods Max 2
 
 **Combined Bass** consolidates the cumulative Thick Bass tuning into one standalone preset. It carries the bass changes developed through the Hard Kick, Solid Bass and Bass Impact listening sessions, together with the Galaxy vocal EQ.

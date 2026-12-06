@@ -20,6 +20,20 @@ private func run(_ args: [String]) throws {
   case "list":
     guard args.count == 1 else { throw SwiftAudioError("Usage: swift-audio list") }
     for item in try SwiftAudioLibrary.catalog() { print(item.name) }
+  case "export-android":
+    guard args.count >= 2 else {
+      throw SwiftAudioError("Usage: swift-audio export-android NAME [--out DIR]")
+    }
+    let options = try SwiftAudioArguments.parse(Array(args.dropFirst(2)))
+    guard options.flags.isEmpty, Set(options.values.keys).isSubset(of: ["out"]) else {
+      throw SwiftAudioError("Usage: swift-audio export-android NAME [--out DIR]")
+    }
+    let item = try locate(args[1])
+    let folder = destination(options) ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+    let url = folder.appendingPathComponent(item.name + ".tar")
+    try SwiftAudioAndroidExport.write(item, to: url)
+    print(url.path)
+    print("Import this file in RootlessJamesDSP’s Presets menu. EQ and mid/side routing are preserved; Android uses JamesDSP’s limiter.")
   case "install", "apply":
     guard args.count >= 2 else { throw SwiftAudioError("Supply a preset name or a JSON file.") }
     let item = try locate(args[1])

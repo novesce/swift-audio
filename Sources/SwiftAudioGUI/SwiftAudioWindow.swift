@@ -13,6 +13,7 @@ final class SwiftAudioWindow {
     private let feedback = Label("")
     private let applyButton = Button(label: "Apply preset")
     private let installButton = Button(label: "Install only")
+    private let androidButton = Button(label: "Export Android…")
     private let libraryTools = Box(orientation: .horizontal, spacing: 8)
     private var presets: [SwiftAudioPreset] = []
     private var bundledURLs: Set<URL> = []
@@ -80,7 +81,10 @@ final class SwiftAudioWindow {
         libraryTools.append(open)
         libraryTools.append(installButton)
         libraryTools.append(applyButton)
-        return page([group, detail, libraryTools])
+        androidButton.halign = .start
+        androidButton.tooltipText = "Export native EQ and limiter settings for RootlessJamesDSP"
+        androidButton.onClicked { [weak self] in self?.exportAndroid() }
+        return page([group, detail, libraryTools, androidButton])
     }
 
     private func page(_ widgets: [Widget]) -> Widget {
@@ -154,6 +158,7 @@ final class SwiftAudioWindow {
         presetRow.tooltipText = selected?.url.path
         installButton.sensitive = selected != nil
         applyButton.sensitive = selected != nil
+        androidButton.sensitive = selected != nil
         guard let selected else {
             detail.text = "Open an EasyEffects output preset or create one in Designer."
             return
@@ -208,6 +213,28 @@ final class SwiftAudioWindow {
                 let preset = SwiftAudioPreset(name: url.deletingPathExtension().lastPathComponent, url: url)
                 self.select(preset)
                 self.report("Opened \(self.displayName(preset)).")
+            } catch {
+                self.report(error.localizedDescription, isError: true)
+            }
+        }
+    }
+
+    private func exportAndroid() {
+        guard choices.indices.contains(presetRow.selected) else { return }
+        let preset = choices[presetRow.selected]
+        let picker = FileDialog()
+        picker.title = "Export for RootlessJamesDSP"
+        picker.initialName = preset.name + ".tar"
+        picker.setFilters([FileFilter(name: "RootlessJamesDSP presets", suffixes: ["tar"])])
+        picker.save(parent: window) { [weak self] result in
+            guard let self else { return }
+            do {
+                guard let path = try result.get() else { return }
+                let url = URL(fileURLWithPath: path)
+                self.perform(message: "Exporting Android preset…") {
+                    try SwiftAudioAndroidExport.write(preset, to: url)
+                    return ("Exported \(url.path). Import it in RootlessJamesDSP’s Presets menu. EQ is preserved; JamesDSP supplies the limiter.", nil)
+                }
             } catch {
                 self.report(error.localizedDescription, isError: true)
             }

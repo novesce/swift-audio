@@ -78,6 +78,8 @@ public enum SwiftAudioArguments {
     swift-audio list                       List the bundled profiles by name
     swift-audio install NAME [--out DIR]   Install a bundled preset, or a JSON file
     swift-audio apply NAME                 Install it and load it in EasyEffects
+    swift-audio export-android NAME [--out DIR]
+                                          Export a RootlessJamesDSP .tar preset
     swift-audio spectrogram [--help]       Show the live output spectrum
 
     Tight Kick
@@ -114,6 +116,8 @@ public enum SwiftAudioArguments {
 
     Examples
       swift-audio apply "AirPods Max 2 · Tactile"
+      swift-audio export-android "AirPods Max 2 · Combined Bass" --out ~/Downloads
+      swift-audio export-android "Universal · Galaxy Vocals" --out ~/Downloads
       swift-audio --tight-kick --hp "AirPods Max 2" --bass-profile tactile
       swift-audio --tight-kick --universal --bass-profile combined
       swift-audio --speakers laptop --laptop-sharp
