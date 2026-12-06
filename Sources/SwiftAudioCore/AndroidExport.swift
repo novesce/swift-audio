@@ -4,7 +4,7 @@ import CoreFoundation
 
 /// RootlessJamesDSP v3 presets contain Android SharedPreferences XML and an embedded EEL script.
 public enum SwiftAudioAndroidExport {
-  /// Preserve the native EQ routing. Unsupported active effects fail before any file is written.
+  /// Preserve EQ routing and supported bass dynamics. Reject other active effects before writing.
   public static func archive(_ preset: SwiftAudioPreset) throws -> Data {
     try archive(Data(contentsOf: preset.url), named: preset.name)
   }
@@ -69,6 +69,12 @@ public enum SwiftAudioAndroidExport {
           }
         }
         if midSide { processing += ["spl0 = mid + side; spl1 = mid - side;"] }
+      case "multiband_compressor":
+        guard !foundLimiter else { throw unsupported("bass control after the final limiter") }
+        let control = try BassPeakControl(config)
+        let script = control.eel("bass\(index)", memory: 32768 + index * 4096)
+        initialization.append(script.initialization)
+        processing.append(script.processing)
       case "limiter":
         guard !foundLimiter,
           try number(config, "stereo-link", default: 100) == 100,
@@ -95,8 +101,8 @@ public enum SwiftAudioAndroidExport {
     let scriptName = "SwiftAudio-" + UUID().uuidString + ".eel"
     let script = """
       desc: Swift Audio · \(name)
-      //tags: equalizer stereo
-      // Exported from the EasyEffects EQ. JamesDSP supplies its own output limiter.
+      //tags: equalizer dynamics stereo
+      // Exported from the EasyEffects chain. JamesDSP supplies its own output limiter.
       // SPDX-License-Identifier: GPL-3.0-only
 
       @init

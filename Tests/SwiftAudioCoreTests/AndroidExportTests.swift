@@ -22,7 +22,7 @@ final class AndroidExportTests: XCTestCase {
 
   func testImportablePresetsRetainMidSideBassVocalsAndLimiter() throws {
     for name in ["AirPods Max 2 · Combined Bass", "AirPods Max 2 · Tactile",
-                 "Universal · Combined Bass", "Universal · Galaxy Vocals"] {
+                 "Universal · Combined Bass", "Universal · Tactile", "Universal · Galaxy Vocals"] {
       let preset = try SwiftAudioLibrary.bundledPreset(named: name)
       let url = temporary.appendingPathComponent(name + ".tar")
       try SwiftAudioAndroidExport.write(preset, to: url)
@@ -38,6 +38,13 @@ final class AndroidExportTests: XCTestCase {
       XCTAssertTrue(script.contains("mid = (spl0 + spl1) * 0.5"))
       XCTAssertTrue(script.contains("spl0 = mid + side; spl1 = mid - side;"))
       XCTAssertTrue(script.contains("srate * 0.49"))
+      if name.contains("Tactile") {
+        XCTAssertTrue(script.contains("_env ="))
+        XCTAssertTrue(script.contains("_left["))
+        XCTAssertTrue(try entry("dsp_output_control.xml", in: url).contains("name=\"limiter_release\" value=\"10.0\""))
+      } else {
+        XCTAssertFalse(script.contains("_env ="))
+      }
       let output = try XCTUnwrap((JSONSerialization.jsonObject(with: Data(contentsOf: preset.url)) as? [String: Any])?["output"] as? [String: Any])
       let order = try XCTUnwrap(output["plugins_order"] as? [String])
       for (index, effect) in order.enumerated() where effect.contains("equalizer#") {
@@ -76,6 +83,33 @@ final class AndroidExportTests: XCTestCase {
     XCTAssertNotEqual(first, second)
     XCTAssertTrue(first.contains("Liveprog/SwiftAudio-"))
     XCTAssertTrue(first.contains(".eel</string>"))
+  }
+
+  func testBassControlRejectsUnsupportedRoutingAndDynamics() throws {
+    let preset = try SwiftAudioLibrary.bundledPreset(named: "AirPods Max 2 · Tactile")
+    let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: preset.url)) as? [String: Any])
+    let output = try XCTUnwrap(json["output"] as? [String: Any])
+    let original = try XCTUnwrap(output["multiband_compressor#2"] as? [String: Any])
+    XCTAssertNoThrow(try BassPeakControl(original))
+    for (key, value) in [("compressor-mode", "Classic" as Any), ("slope", "12 dB/oct" as Any),
+                         ("stereo-split", true as Any), ("wet", true as Any), ("dry", 0.0 as Any)] {
+      var control = original
+      control[key] = value
+      XCTAssertThrowsError(try BassPeakControl(control), key)
+    }
+    for (band, key, value) in [("band0", "ratio", true as Any), ("band0", "sidechain-mode", "RMS" as Any),
+                               ("band1", "compressor-enable", true as Any), ("band2", "enable-band", true as Any),
+                               ("band0", "sidechain-lookahead", 100.0 as Any)] {
+      var control = original
+      var settings = try XCTUnwrap(control[band] as? [String: Any])
+      settings[key] = value
+      control[band] = settings
+      XCTAssertThrowsError(try BassPeakControl(control), "\(band) \(key)")
+    }
+    var reordered = output
+    reordered["plugins_order"] = ["midside_equalizer#0", "limiter#0", "multiband_compressor#2"]
+    XCTAssertThrowsError(try SwiftAudioAndroidExport.archive(
+      JSONSerialization.data(withJSONObject: ["output": reordered]), named: "Invalid order"))
   }
 
   func testUnsupportedEffectsFailBeforeReplacingAnExistingExport() throws {

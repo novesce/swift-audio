@@ -164,7 +164,7 @@ final class SwiftAudioWindow {
             return
         }
         if displayName(selected).hasSuffix(" · Tactile"), bundledURLs.contains(selected.url.standardizedFileURL) {
-            detail.text = "Tight Kick with layered bass, extra attack around 105 Hz and a small lift around 3.3 kHz."
+            detail.text = "Layered bass and 105 Hz kick attack, with clearer vocals, restored treble detail and separate bass peak control."
         } else if displayName(selected).hasSuffix(" · Combined Bass"), bundledURLs.contains(selected.url.standardizedFileURL) {
             detail.text = "Tight Kick with extra weight around 72 Hz, body around 125 Hz and a low-mid cut."
         } else {

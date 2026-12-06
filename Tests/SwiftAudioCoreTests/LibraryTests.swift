@@ -160,7 +160,138 @@ final class LibraryTests: XCTestCase {
       }
       XCTAssertEqual(
         output["plugins_order"] as? [String],
-        ["midside_equalizer#0", "equalizer#0", "limiter#0", "level_meter#0"])
+        ["midside_equalizer#0", "equalizer#0"]
+          + (profile == "tactile" ? ["equalizer#1", "multiband_compressor#2"] : []) + ["limiter#0", "level_meter#0"])
+      if profile == "tactile" {
+        let saved = try SwiftAudioLibrary.bundledPreset(named: "Universal · Tactile")
+        let target = try XCTUnwrap(
+          (JSONSerialization.jsonObject(with: Data(contentsOf: saved.url)) as? [String: NSDictionary])?["output"])
+        XCTAssertEqual(output["equalizer#1"] as? NSDictionary, target["equalizer#1"] as? NSDictionary)
+        XCTAssertEqual(output["multiband_compressor#2"] as? NSDictionary, ref["multiband_compressor#2"] as? NSDictionary)
+      }
+    }
+  }
+
+  func testTactileClarityPreservesBassAndCenterSideRouting() throws {
+    func output(_ name: String) throws -> [String: Any] {
+      let preset = try SwiftAudioLibrary.bundledPreset(named: name)
+      let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: preset.url)) as? [String: Any])
+      return try XCTUnwrap(json["output"] as? [String: Any])
+    }
+    let airpods = try output("AirPods Max 2 · Tactile")
+    let universal = try output("Universal · Tactile")
+    let combined = try output("AirPods Max 2 · Combined Bass")
+    let eq = try XCTUnwrap(airpods["midside_equalizer#0"] as? [String: Any])
+    let base = try XCTUnwrap(combined["midside_equalizer#0"] as? [String: Any])
+    XCTAssertEqual(eq as NSDictionary, universal["midside_equalizer#0"] as? NSDictionary)
+    var limiter = try XCTUnwrap(airpods["limiter#0"] as? [String: Any])
+    XCTAssertEqual(limiter["release"] as? Double, 10)
+    limiter["release"] = 35.0
+    XCTAssertEqual(limiter as NSDictionary, combined["limiter#0"] as? NSDictionary)
+    XCTAssertEqual(eq["input-gain"] as? Double, base["input-gain"] as? Double)
+    XCTAssertEqual(eq["output-gain"] as? Double, base["output-gain"] as? Double)
+    XCTAssertEqual(eq["num-bands"] as? Int, 32)
+    for channel in ["mid", "side"] {
+      let bank = try XCTUnwrap(eq[channel] as? [String: [String: Any]])
+      let original = try XCTUnwrap(base[channel] as? [String: [String: Any]])
+      // Combined Bass's original filters and the existing Galaxy vocal EQ stay intact.
+      for index in 0..<28 where !(21...23).contains(index) {
+        XCTAssertEqual(bank["band\(index)"]! as NSDictionary, original["band\(index)"]! as NSDictionary)
+      }
+      XCTAssertEqual(bank["band21"]?["frequency"] as? Double, 105)
+      XCTAssertEqual(bank["band21"]?["gain"] as? Double, 1.1)
+      let additions = try (28...31).compactMap { index -> NativeBand? in
+        let b = try XCTUnwrap(bank["band\(index)"])
+        let kind = try XCTUnwrap(b["type"] as? String)
+        if kind == "Off" { return nil }
+        return NativeBand(kind, try XCTUnwrap(b["frequency"] as? Double),
+                          try XCTUnwrap(b["gain"] as? Double), try XCTUnwrap(b["q"] as? Double))
+      }
+      for rate in [44100, 48000, 88200, 96000, 176400, 192000] {
+        let sections = additions.map { $0.coefficients(rate) }
+        func response(_ hz: Double) -> FFTValue {
+          let z = SwiftAudioDSP.oscillator(hz, rate)
+          return sections.reduce(FFTValue(1)) { $0 * $1.response(z) }
+        }
+        for hz in stride(from: 20.0, through: 125, by: 0.5) {
+          XCTAssertLessThan(abs(20 * log10(response(hz).magnitude)), 0.12)
+          let before = response(hz - 0.05), after = response(hz + 0.05)
+          let phaseDelta = atan2(after.i, after.r) - atan2(before.i, before.r)
+          XCTAssertLessThan(abs(1000 * phaseDelta / (2 * .pi * 0.1)), 0.2)
+        }
+        if channel == "mid" {
+          XCTAssertGreaterThan(20 * log10(response(700).magnitude), 1.25)
+          XCTAssertGreaterThan(20 * log10(response(2700).magnitude), 1.75)
+          for hz in stride(from: 900.0, through: 4500, by: 10) {
+            XCTAssertLessThan(20 * log10(response(hz).magnitude), 3.5)
+          }
+        }
+      }
+      if channel == "side" {
+        XCTAssertEqual(bank["band28"]?["type"] as? String, "Off")
+        XCTAssertEqual(bank["band29"]?["type"] as? String, "Off")
+        XCTAssertEqual(bank["band30"]?["type"] as? String, "Off")
+      }
+    }
+  }
+
+  func testTactileTrebleRestorationMatchesStockAtDesignRate() throws {
+    for name in ["AirPods Max 2 · Tactile", "Universal · Tactile"] {
+      let preset = try SwiftAudioLibrary.bundledPreset(named: name)
+      let document = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: preset.url)) as? [String: Any])
+      let output = try XCTUnwrap(document["output"] as? [String: Any])
+      let order = try XCTUnwrap(output["plugins_order"] as? [String])
+      let restore = try XCTUnwrap(output["equalizer#1"] as? [String: Any])
+      XCTAssertEqual(restore["left"] as? NSDictionary, restore["right"] as? NSDictionary)
+      let restoreBank = try XCTUnwrap(restore["left"] as? [String: [String: Any]])
+      let rate = 48000
+      func gain(_ config: [String: Any], _ channel: String, _ hz: Double) throws -> Double {
+        let bank = try XCTUnwrap(config[channel] as? [String: [String: Any]])
+        return try bank.values.reduce((config["input-gain"] as? Double ?? 0)
+          + (config["output-gain"] as? Double ?? 0)) { value, b in
+          let kind = try XCTUnwrap(b["type"] as? String)
+          if kind == "Off" { return value }
+          let filter = DSPBiquad(kind, try XCTUnwrap(b["frequency"] as? Double),
+            try XCTUnwrap(b["gain"] as? Double), try XCTUnwrap(b["q"] as? Double), rate)
+          return value + filter.db(at: hz, rate: rate)
+        }
+      }
+      XCTAssertFalse(restoreBank.isEmpty)
+      let clarityBands = restoreBank.filter { key, _ in
+        (Int(key.dropFirst("band".count)) ?? -1) >= 6
+      }
+      XCTAssertFalse(clarityBands.isEmpty)
+      for hz in stride(from: 20.0, through: 125, by: 1) {
+        XCTAssertLessThan(abs(try gain(restore, "left", hz)), 0.07)
+      }
+      for designRate in [44100, 48000, 88200, 96000, 176400, 192000] {
+        let filters = try clarityBands.values.map { band in
+          DSPBiquad(try XCTUnwrap(band["type"] as? String),
+            try XCTUnwrap(band["frequency"] as? Double), try XCTUnwrap(band["gain"] as? Double),
+            try XCTUnwrap(band["q"] as? Double), designRate)
+        }
+        func delta(_ hz: Double) -> Double {
+          filters.reduce(0) { $0 + $1.db(at: hz, rate: designRate) }
+        }
+        for hz in stride(from: 20.0, through: 160, by: 1) {
+          XCTAssertLessThan(abs(delta(hz)), 0.10)
+        }
+        for hz in stride(from: 1000.0, through: 3000, by: 20) {
+          XCTAssertLessThan(abs(delta(hz)), 0.15)
+        }
+        XCTAssertGreaterThan(delta(420), 1.1)
+        XCTAssertLessThan(delta(420), 1.5)
+      }
+      for channel in ["mid", "side"] {
+        for hz in stride(from: 6000.0, through: 16000, by: 100) {
+          var total = 0.0
+          for key in order where key.contains("equalizer#") {
+            let config = try XCTUnwrap(output[key] as? [String: Any])
+            total += try gain(config, key.hasPrefix("midside") ? channel : "left", hz)
+          }
+          XCTAssertLessThan(abs(total), 0.8, "\(name) \(channel) at \(hz) Hz")
+        }
+      }
     }
   }
 }

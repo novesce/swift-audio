@@ -33,6 +33,14 @@ extension PresetDesign {
         throw DesignError("Expected a shared stereo calibration.")
       }
       plugins.insert(shared[0], at: 1)
+      if let index = plugins.firstIndex(where: { $0.0 == "equalizer#1" }) {
+        // Treble restoration is fitted against each target's complete correction chain.
+        let universal = root.appendingPathComponent("presets/\(release).json")
+        guard let restoration = try unpack(universal).first(where: { $0.0 == "equalizer#1" }) else {
+          throw DesignError("Saved Universal profile lacks its treble restoration EQ.")
+        }
+        plugins[index] = restoration
+      }
     }
     try setGain(&plugins, primary + push)
     return try encoded(presetName(o["name"] ?? target, variant), plugins)
