@@ -30,17 +30,28 @@ For the vocals on their own, import **Universal · Galaxy Vocals** into the Easy
 
 ## Quick start on Arch Linux or CachyOS
 
-Install the Swift toolchain from the AUR with yay, then check the compiler version. Swift Audio requires Swift 6.3 or newer. [swift-bin on the AUR](https://aur.archlinux.org/packages/swift-bin)
+Run `swift --version` to check that you have Swift 6.3 or newer. If you need to install or update the toolchain, use the AUR package. [swift-bin on the AUR](https://aur.archlinux.org/packages/swift-bin)
 
 ```bash
 yay -S swift-bin
 swift --version
 ```
 
-Install the development libraries and audio plugins, then build Swift Audio. The first build downloads the pinned Swift Adwaita binding. On an existing PipeWire desktop, keep using your current PipeWire packages.
+Install the build tools and desktop libraries. Pacman installs MiniStream as a dependency of libadwaita.
 
 ```bash
-sudo pacman -S --needed base-devel git curl pkgconf libadwaita gtksourceview5 easyeffects lsp-plugins-lv2 calf
+sudo pacman -S --needed base-devel git curl pkgconf libadwaita gtksourceview5
+```
+
+For playback with native EasyEffects, install EasyEffects 8.2.9 or newer and the LSP and Calf LV2 plugins. An existing PipeWire desktop can use its current audio setup. [Optional CUDA setup](#cuda-and-processing-rate)
+
+```bash
+sudo pacman -S --needed easyeffects lsp-plugins-lv2 calf
+```
+
+Build Swift Audio and launch the desktop app. The first build downloads the pinned Swift Adwaita binding.
+
+```bash
 git clone https://github.com/novesce/swift-audio.git
 cd swift-audio
 make build
@@ -269,10 +280,25 @@ Swift Audio detects existing Flatpak data first. If you also use native EasyEffe
 
 ## CUDA and processing rate
 
-On supported NVIDIA hardware, Swift loads the CUDA runtime and cuFFT for offline filter design. Install a compatible NVIDIA driver and CUDA toolkit to request GPU generation. Playback runs in EasyEffects. The default backend is `auto`; choose `cpu` or `cuda` to request a specific backend.
+CUDA is optional and accelerates offline filter design on supported NVIDIA GPUs. Swift Audio can build and generate presets on the CPU, and EasyEffects handles playback.
+
+For GPU generation on Arch Linux or CachyOS, use a compatible NVIDIA driver for your kernel and check that `nvidia-smi` from `nvidia-utils` detects your GPU. Then install the `cuda` package, which supplies the CUDA runtime (`libcudart`) and cuFFT (`libcufft`) under `/opt/cuda/lib64`. [Arch CUDA package](https://archlinux.org/packages/extra/x86_64/cuda/) · [NVIDIA driver compatibility](https://docs.nvidia.com/deploy/cuda-compatibility/latest/minor-version-compatibility.html)
+
+```bash
+nvidia-smi
+sudo pacman -S --needed cuda
+```
+
+The default backend, `auto`, falls back to the CPU if CUDA is unavailable. Use `--compute cuda` to require the GPU or `--compute cpu` to select the CPU.
 
 ```bash
 swift-audio --tight-kick --galaxy-s26-plus --compute cuda
+```
+
+From the repository root, run the CUDA test on its own to verify that GPU filter design agrees with the CPU result. XCTest reports a skip if CUDA initialization fails.
+
+```bash
+swift test -c release --force-resolved-versions --filter DSPTests/testMinPhaseCUDAIfAvailable
 ```
 
 Tight Kick fits its EQ at 48 kHz by default. Use `--ir-rate 96000` to optimize the native bands for a 96 kHz graph. The preset plays directly at the graph rate without resampling an external impulse.
