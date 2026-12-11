@@ -128,6 +128,8 @@ The commands below generate presets. From a source checkout, use `.build/release
 | Universal Tight Kick with a final limiter | `swift-audio --tight-kick --universal --limiter` |
 | Laptop speakers | `swift-audio --tight-kick --speakers laptop` |
 | Full-range desktop speakers | `swift-audio --tight-kick --speakers desktop` |
+| Laptop Speakers · Tactile Spatial | `swift-audio --tight-kick --speakers laptop --bass-profile tactile-spatial` |
+| Desktop Speakers · Tactile Spatial | `swift-audio --tight-kick --speakers desktop --bass-profile tactile-spatial` |
 | A measured headphone, such as Sennheiser HD600 | `swift-audio --tight-kick --hp hd600` |
 | SteelSeries Arctis Nova Pro Wireless | `swift-audio --tight-kick --hp "Arctis Nova Pro Wireless"` |
 | Arctis Nova Pro Wireless with the bundled Bass voicing | `swift-audio --tight-kick --hp "Arctis Nova Pro Wireless" --eq "Arctis Nova Pro Wireless Bass.txt"` |
@@ -232,6 +234,19 @@ For first-generation AirPods Max, `--tight-kick --galaxy-s26-plus` applies the G
 Universal Tight Kick uses only EQ and a level meter by default. Use `--limiter` to generate a separate preset with a final limiter, or `--no-limiter` to label a separate limiter-free variant.
 
 Run `swift-audio --help` for the full CLI. The Universal, AirPods and speaker Tight Kick presets work offline with the bundled data. Measured headphone and room modes fetch the ASH file index and relevant filters on first use, then cache them under `$XDG_CACHE_HOME/ashbuild` or `~/.cache/ashbuild`.
+
+### Tactile Spatial for speakers
+
+**Laptop Speakers · Tactile Spatial** rolls off deep bass with an 84 Hz high-pass and emphasizes the kick around 110–145 Hz. **Desktop Speakers · Tactile Spatial** keeps the deeper bass body around 72 Hz and emphasizes the kick around 125 Hz for full-range stereo speakers. Both use the Tactile bass peak controller and an oversampled limiter for loud peaks. A broad mid/side EQ boost around 2 kHz widens panned sounds while keeping centered sounds centered.
+
+The laptop preset uses Calf Bass Enhancer before the high-pass to add upper harmonics of deep bass notes in a range small speakers can reproduce. Its default playback gain stays near unity. Bass-heavy tracks can sound louder as more of their energy falls in the boosted range.
+
+In Swift Audio, select **Laptop Speakers** or **Desktop Speakers** in the Library to apply the bundled preset. In **Designer**, choose either speaker output and select **Tactile Spatial** to generate it with a custom level trim. Both JSON files import directly into EasyEffects. Install LSP LV2 for both presets and Calf LV2 for the laptop preset. [Laptop preset](<presets/Laptop Speakers · Tactile Spatial.json>) · [Desktop preset](<presets/Desktop Speakers · Tactile Spatial.json>)
+
+```bash
+swift-audio apply "Laptop Speakers · Tactile Spatial"
+swift-audio apply "Desktop Speakers · Tactile Spatial"
+```
 
 ### Universal Combined Bass and Tactile
 

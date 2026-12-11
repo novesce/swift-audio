@@ -238,6 +238,15 @@ struct PresetDesign {
         throw DesignError("Choose one limiter setting.")
       }
       if o.has("bass-profile") {
+        if o["bass-profile"] == "tactile-spatial" {
+          guard speaker != nil else {
+            throw DesignError("Select laptop or desktop speakers for this Tactile Spatial design.")
+          }
+          try o.allow(
+            common.union(["tight-kick", "speakers", "bass-profile"]),
+            for: "speaker Tactile Spatial")
+          return
+        }
         guard ["combined", "tactile"].contains(o["bass-profile"]) else {
           throw DesignError("Unknown saved bass profile.")
         }

@@ -47,6 +47,9 @@ extension PresetDesign {
   }
 
   func kick() throws -> Rendered {
+    if o["bass-profile"] == "tactile-spatial", let speaker {
+      return try speakerTactileSpatial(speaker)
+    }
     let device = try profile(deviceName ?? (eqURL == nil ? "AirPods Max" : "none"))
     if let profileName = o["bass-profile"] {
       return try savedBass(profileName, model: device.model)
@@ -180,6 +183,58 @@ extension PresetDesign {
       try setGain(&plugins, min(trim, originalGain) + push)
     }
     return try encoded(name, plugins)
+  }
+
+  private func speakerTactileSpatial(_ target: String) throws -> Rendered {
+    let laptop = target == "laptop"
+    let bass = laptop
+      ? [
+        NativeBand("Hi-pass", 84, 0, 0.7071), NativeBand("Bell", 110, 5.5, 1.15),
+        NativeBand("Bell", 145, 1.3, 1.25),
+      ]
+      : [
+        NativeBand("Hi-pass", 28, 0, 0.7071), NativeBand("Bell", 72, 4, 0.8),
+        NativeBand("Bell", 125, 2.5, 0.9),
+      ]
+    let common = bass + [
+      NativeBand("Bell", 270, -0.75, 0.9),
+      NativeBand("Bell", 350, -0.8, 0.95), NativeBand("Hi-shelf", 6300, 0.6, 0.7071),
+    ]
+    let mid = common + [
+      NativeBand("Bell", 1250, 0.8, 1.15), NativeBand("Bell", 2650, 0.9, 1.25),
+    ]
+    // Only the added spatial band differs between mid and side. A centered input
+    // has no side signal and the side band contributes nothing to a mono sum.
+    let side = mid + [NativeBand("Bell", 2000, laptop ? 2.6 : 1.6, 0.6)]
+    let eq = DSP.settings(mid, side, midSide: true, offset: 0, input: 0, instance: 0)
+
+    let source = root.appendingPathComponent("presets/Universal · Tactile.json")
+    var dynamics = try unpack(source).filter { !isEQ($0.0) }
+    guard var bassControl = dynamics.first, bassControl.0 == "multiband_compressor#2",
+      var lowBand = bassControl.1["band0"] as? Settings,
+      let limiter = dynamics.firstIndex(where: { $0.0 == "limiter#0" })
+    else { throw DesignError("Missing Tactile bass control or limiter.") }
+    lowBand["attack-threshold"] = laptop ? -5.0 : -4.5
+    bassControl.1["band0"] = lowBand
+    dynamics[0] = bassControl
+    // Keep the playback level near unity and use the limiter for exceptional peaks.
+    dynamics[limiter].1["threshold"] = -1.5
+    dynamics[limiter].1["output-gain"] = -0.5
+    var plugins = [eq] + dynamics
+    try setGain(&plugins, (laptop ? -0.3 : 0) + push)
+    if laptop {
+      // Generate harmonics from deep notes before the 84 Hz high-pass.
+      plugins.insert(
+        (
+          "bass_enhancer#0",
+          [
+            "bypass": false, "input-gain": 0.0, "output-gain": 0.0, "amount": 6.0,
+            "harmonics": 9.5, "scope": 88.0, "floor": 98.0, "floor-active": true,
+            "blend": -8.0, "listen": false,
+          ]
+        ), at: 0)
+    }
+    return try encoded(presetName(o["name"] ?? "\(target.capitalized) Speakers", "Tactile Spatial"), plugins)
   }
 
   func portableKick(reference: Matrix, device: (model: String, path: String?, factory: String?))

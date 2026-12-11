@@ -11,9 +11,9 @@ enum DesignOutput: String, CaseIterable {
         case .universal, .airpods:
             return [.tightKick, .combined, .tactile, .binaural, .noRoom, .surround, .atmos]
         case .laptop:
-            return [.tightKick, .laptopSharp]
+            return [.tightKick, .tactileSpatial, .laptopSharp]
         case .desktop:
-            return [.tightKick]
+            return [.tightKick, .tactileSpatial]
         }
     }
 
@@ -33,6 +33,7 @@ enum DesignTuning: String {
     case tightKick = "Tight Kick"
     case combined = "Combined Bass"
     case tactile = "Tactile"
+    case tactileSpatial = "Tactile Spatial"
     case binaural = "Binaural Kick"
     case noRoom = "Fidelity No Room"
     case surround = "Fidelity Surround"
@@ -44,6 +45,7 @@ enum DesignTuning: String {
         case .tightKick: return ["--tight-kick"]
         case .combined: return ["--tight-kick", "--bass-profile", "combined"]
         case .tactile: return ["--tight-kick", "--bass-profile", "tactile"]
+        case .tactileSpatial: return ["--tight-kick", "--bass-profile", "tactile-spatial"]
         case .binaural: return ["--tight-kick", "--binaural"]
         case .noRoom: return ["--no-room", "--levels", "fidelity"]
         case .surround: return ["--surround", "0.65", "--levels", "fidelity"]

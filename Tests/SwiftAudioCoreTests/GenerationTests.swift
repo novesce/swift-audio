@@ -80,10 +80,50 @@ final class GenerationTests: XCTestCase {
       "Studio Pair · Combined Bass")
   }
 
+  func testSpeakerTactileSpatialMatchesBundledPresets() throws {
+    for target in ["laptop", "desktop"] {
+      let preset = try design([
+        "--tight-kick", "--speakers", target, "--bass-profile", "tactile-spatial",
+      ])
+      XCTAssertEqual(preset.name, "\(target.capitalized) Speakers · Tactile Spatial")
+      let bundled = try SwiftAudioLibrary.bundledPreset(named: preset.name)
+      let chain = try unpack(bundled.url)
+      let saved = try XCTUnwrap(blockData(bundled.url)["output"] as? NSDictionary)
+      XCTAssertEqual(preset.body as NSDictionary, saved)
+      let bassEffects = target == "laptop" ? ["bass_enhancer#0"] : []
+      XCTAssertEqual(chain.map(\.0), bassEffects + [
+        "midside_equalizer#0", "multiband_compressor#2", "limiter#0", "level_meter#0",
+      ])
+      if target == "laptop" {
+        let enhancer = try XCTUnwrap(preset.body["bass_enhancer#0"] as? Settings)
+        XCTAssertEqual(enhancer["bypass"] as? Bool, false)
+        XCTAssertEqual(enhancer["listen"] as? Bool, false)
+        XCTAssertEqual(enhancer["floor-active"] as? Bool, true)
+      }
+      let eq = try XCTUnwrap(preset.body["midside_equalizer#0"] as? Settings)
+      let mid = try XCTUnwrap(eq["mid"] as? [String: NSDictionary])
+      let side = try XCTUnwrap(eq["side"] as? [String: NSDictionary])
+      let wideningBand = "band\(mid.count - 1)"
+      XCTAssertEqual(mid[wideningBand]?["type"] as? String, "Off")
+      XCTAssertEqual(side[wideningBand]?["type"] as? String, "Bell")
+      XCTAssertEqual(mid.filter { $0.key != wideningBand }, side.filter { $0.key != wideningBand })
+      XCTAssertEqual(mid["band0"]?["frequency"] as? Double, target == "laptop" ? 84 : 28)
+      XCTAssertEqual(mid["band1"]?["frequency"] as? Double, target == "laptop" ? 110 : 72)
+      XCTAssertEqual(mid["band1"]?["gain"] as? Double, target == "laptop" ? 5.5 : 4)
+      let trim = try XCTUnwrap(eq["input-gain"] as? Double)
+      XCTAssertEqual(trim, target == "laptop" ? -0.3 : 0)
+      let limiter = try XCTUnwrap(preset.body["limiter#0"] as? Settings)
+      XCTAssertEqual(limiter["bypass"] as? Bool, false)
+      XCTAssertEqual(limiter["threshold"] as? Double, -1.5)
+      XCTAssertEqual(limiter["output-gain"] as? Double, -0.5)
+    }
+  }
+
   func testUnsupportedSwitchesFailBeforeGenerating() throws {
     for invalid in [
       ["--bass-profile", "tactile"],
       ["--tight-kick", "--speakers", "laptop", "--bass-profile", "combined"],
+      ["--tight-kick", "--universal", "--bass-profile", "tactile-spatial"],
       ["--tight-kick", "--universal", "--bass-profile", "tactile", "--clear-mids"],
       ["--tight-kick", "--hp", "AirPods Max", "--no-limiter"], ["--atmos", "--surround"],
       ["--laptop-sharp", "--speakers", "desktop"], ["--tight-kick", "--ir-rate", "32000"],

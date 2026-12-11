@@ -88,6 +88,7 @@ public enum SwiftAudioArguments {
       --speakers laptop|desktop            Target a pair of speakers
       --laptop-sharp                       Sharp tuning for --speakers laptop
       --bass-profile combined|tactile      Saved AirPods Max 2 or Universal bass tuning
+      --bass-profile tactile-spatial       Tactile Spatial for --speakers laptop|desktop
       --galaxy-s26-plus | --samsung-mids | --clear-mids | --original-mids
       --compute auto|cpu|cuda              Offline design backend
       --ir-rate HZ                         44100, 48000, 88200, 96000, 176400, 192000

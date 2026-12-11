@@ -166,7 +166,14 @@ final class SwiftAudioWindow {
         if displayName(selected).hasSuffix(" · Tactile"), bundledURLs.contains(selected.url.standardizedFileURL) {
             detail.text = "Layered bass and 105 Hz kick attack, with clearer vocals, restored treble detail and separate bass peak control."
         } else if displayName(selected).hasSuffix(" · Tactile Spatial"), bundledURLs.contains(selected.url.standardizedFileURL) {
-            detail.text = "Tactile with measured timing cues for panned sounds. Best suited to stereo music on headphones."
+            switch displayName(selected) {
+            case "Laptop Speakers · Tactile Spatial":
+                detail.text = "Deep bass harmonics, kick punch and a wider stereo image for built-in laptop speakers."
+            case "Desktop Speakers · Tactile Spatial":
+                detail.text = "Bass weight, kick punch and gentle stereo widening for a full-range stereo pair."
+            default:
+                detail.text = "Tactile with measured timing cues for panned sounds. Best suited to stereo music on headphones."
+            }
         } else if displayName(selected).hasSuffix(" · Combined Bass"), bundledURLs.contains(selected.url.standardizedFileURL) {
             detail.text = "Tight Kick with extra weight around 72 Hz, body around 125 Hz and a low-mid cut."
         } else {
